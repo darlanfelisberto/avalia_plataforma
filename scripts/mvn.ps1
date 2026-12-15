@@ -2,7 +2,7 @@
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $mavenCommand = Join-Path $projectRoot '.tools/apache-maven-3.9.11/bin/mvn.cmd'
-$javaDirectory = Join-Path $projectRoot '.tools/jdk'
+$javaDirectory = Join-Path $projectRoot '.tools/jdk-25'
 if (-not (Test-Path $mavenCommand) -or -not (Test-Path (Join-Path $javaDirectory 'bin/java.exe'))) {
     throw 'Execute primeiro .\scripts\Preparar-Ambiente.ps1.'
 }

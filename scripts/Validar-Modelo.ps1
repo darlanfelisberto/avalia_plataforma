@@ -10,7 +10,7 @@ try {
         (Join-Path $projectRoot 'target/test-classes'),
         (Get-Content (Join-Path $projectRoot 'target/modelo-classpath.txt') -Raw).Trim()
     ) -join [IO.Path]::PathSeparator
-    & (Join-Path $projectRoot '.tools/jdk/bin/java.exe') -cp $classPath br.com.avalia.modelo.ValidarModelo
+    & (Join-Path $projectRoot '.tools/jdk-25/bin/java.exe') -cp $classPath br.com.avalia.modelo.ValidarModelo
     if ($LASTEXITCODE -ne 0) { throw 'A validação de integração do modelo falhou.' }
 } finally {
     Pop-Location

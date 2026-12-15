@@ -38,7 +38,7 @@
         <class>br.com.avalia.modelo.avaliacao.SessaoQuestao</class>
         <class>br.com.avalia.modelo.avaliacao.TipoEntidade</class>
         <class>br.com.avalia.modelo.avaliacao.TipoEntidadePermissao</class>
-        <exclude-unlisted-classes>false</exclude-unlisted-classes>
+        <exclude-unlisted-classes>true</exclude-unlisted-classes>
         <properties>
             <property name="jakarta.persistence.schema-generation.database.action" value="none"/>
             <property name="hibernate.transaction.jta.platform"

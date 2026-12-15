@@ -19,12 +19,38 @@
         <feature>persistenceContainer-3.2</feature>
         <feature>xmlBinding-4.0</feature>
         <feature>bells-1.0</feature>
+        <feature>mail-2.1</feature>
+        <feature>openidConnectClient-1.0</feature>
     </featureManager>
 
     <variable name="http.port" defaultValue="8080"/>
-    <variable name="https.port" defaultValue="9443"/>
     <httpEndpoint id="defaultHttpEndpoint" host="localhost"
-                  httpPort="${http.port}" httpsPort="${https.port}"/>
+                  httpPort="${http.port}" httpsPort="-1"/>
+    <!-- Recurso interno exigido pelos serviços de segurança; a porta HTTPS permanece desativada. -->
+    <keyStore id="defaultKeyStore" location="${server.config.dir}/resources/security/avalia-local.p12"
+              password="avalia-local-development"/>
+    <ltpa keysFileName="${server.config.dir}/resources/security/avalia-local.keys"
+          keysPassword="avalia-local-development"/>
+    <webAppSecurity ssoRequiresSSL="false" httpOnlyCookies="true"/>
+    <variable name="auth.private.dir" defaultValue="E:/avalia_plataforma/.runtime"/>
+    <include location="${auth.private.dir}/auth-client.xml"/>
+    <authFilter id="avaliaAuthentication">
+        <requestUrl id="providerPublic" urlPattern="/avalia/auth/|/avalia/auth-ui/|/avalia/jakarta.faces.resource/" matchType="notContain"/>
+    </authFilter>
+    <openidConnectClient id="avalia" clientId="avalia-web"
+                         authFilterRef="avaliaAuthentication"
+                         clientSecret="${oidc.client.secret}"
+                         authorizationEndpointUrl="http://localhost:8080/avalia/auth/realms/avalia/auth"
+                         tokenEndpointUrl="http://localhost:8080/avalia/auth/realms/avalia/token"
+                         jwkEndpointUrl="http://localhost:8080/avalia/auth/realms/avalia/certs"
+                         issuerIdentifier="http://localhost:8080/avalia/auth/realms/avalia"
+                         redirectToRPHostAndPort="http://localhost:8080"
+                         httpsRequired="false" signatureAlgorithm="RS256"
+                         scope="openid profile email" responseType="code"
+                         pkceCodeChallengeMethod="S256" nonceEnabled="true"
+                         userIdentifier="preferred_username" groupIdentifier="groups"
+                         mapIdentityToRegistryUser="false" realmName="avalia"
+                         isClientSideRedirectSupported="false"/>
 
     <variable name="db.host" defaultValue="localhost"/>
     <variable name="db.port" defaultValue="5432"/>
@@ -53,9 +79,45 @@
         <connectionManager minPoolSize="0" maxPoolSize="20" connectionTimeout="10s"/>
     </dataSource>
 
+    <!-- O provedor usa o mesmo banco Avalia, em seu próprio schema auth. -->
+    <dataSource id="AuthDataSource" jndiName="jdbc/authDS"
+                type="javax.sql.XADataSource" transactional="true">
+        <jdbcDriver libraryRef="PostgreSQLLib"
+                    javax.sql.XADataSource="org.postgresql.xa.PGXADataSource"/>
+        <properties.postgresql serverName="${db.host}" portNumber="${db.port}"
+                               databaseName="${db.name}" user="${db.user}" password="${db.password}"
+                               connectTimeout="10" socketTimeout="30"/>
+        <connectionManager minPoolSize="0" maxPoolSize="10" connectionTimeout="10s"/>
+    </dataSource>
+
+    <managedScheduledExecutorService jndiName="concurrent/authSigSync"/>
+    <!-- Recurso exigido pelos DAOs da integração SIG, cujo agendamento está desativado na biblioteca. -->
+    <dataSource id="SigDataSource" jndiName="jdbc/sigDS">
+        <jdbcDriver libraryRef="PostgreSQLLib"/>
+        <properties.postgresql serverName="${db.host}" portNumber="${db.port}"
+                               databaseName="${db.name}" user="${db.user}" password="${db.password}"
+                               connectTimeout="10" socketTimeout="30"/>
+        <connectionManager minPoolSize="0" maxPoolSize="2" connectionTimeout="10s"/>
+    </dataSource>
+
+    <!-- SMTP local opcional: configure um servidor real antes de usar recuperação de senha. -->
+    <variable name="auth.smtp.host" defaultValue="localhost"/>
+    <variable name="auth.smtp.port" defaultValue="1025"/>
+    <mailSession mailSessionID="AuthMail" description="SMTP local do provedor Auth"
+                 jndiName="mail/gmailSMTPSession" host="${auth.smtp.host}"
+                 user="" password="" from="avalia@localhost">
+        <property name="mail.smtp.port" value="${auth.smtp.port}"/>
+        <property name="mail.smtp.connectiontimeout" value="5000"/>
+        <property name="mail.smtp.timeout" value="5000"/>
+    </mailSession>
+
     <webApplication id="avalia-plataforma" location="avalia-plataforma.war"
                     contextRoot="/avalia">
         <classloader commonLibraryRef="HibernateLib"/>
+        <application-bnd>
+            <security-role name="user"><special-subject type="ALL_AUTHENTICATED_USERS"/></security-role>
+            <security-role name="admin"><group name="admin"/></security-role>
+        </application-bnd>
     </webApplication>
     <applicationManager autoExpand="true"/>
     <logging consoleLogLevel="INFO"/>

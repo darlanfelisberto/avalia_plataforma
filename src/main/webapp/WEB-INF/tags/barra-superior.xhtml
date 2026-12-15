@@ -1,4 +1,4 @@
-<ui:composition xmlns:ui="jakarta.faces.facelets" xmlns:t="avalia.tags">
+<ui:composition xmlns:ui="jakarta.faces.facelets" xmlns:t="avalia.tags" xmlns:h="jakarta.faces.html">
     <header class="app-topbar">
         <div class="topbar-location">
             <button type="button" class="menu-toggle d-lg-none" data-bs-toggle="offcanvas" data-bs-target="#menuLateral" aria-controls="menuLateral" aria-expanded="false" aria-label="Abrir menu principal"><t:icone nome="menu"/></button>
@@ -13,6 +13,9 @@
                     <span class="user-info"><strong class="user-name">#{empty usuarioNome ? 'Visitante' : usuarioNome}</strong><span class="user-role">#{empty usuarioPerfil ? 'Bem-vindo ao Avalia' : usuarioPerfil}</span></span>
                 </div>
             </ui:insert>
+            <h:form id="sairForm">
+                <h:commandLink value="Sair" action="#{usuarioBean.sair}" styleClass="btn btn-sm btn-outline-secondary"/>
+            </h:form>
         </div>
     </header>
 </ui:composition>

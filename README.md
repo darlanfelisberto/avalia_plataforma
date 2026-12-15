@@ -1,6 +1,6 @@
 # Avalia Plataforma
 
-Aplicação WAR com Java 21, APIs Jakarta EE 11 e Jakarta Faces 4.1.
+Aplicação WAR com Java 25, APIs Jakarta EE 11 e Jakarta Faces 4.1.
 Servidor Open Liberty 26.0.0.11, gerenciado pelo Liberty Maven Plugin 3.12.5.
 As APIs Jakarta têm escopo `provided`: a implementação é fornecida pelo servidor.
 Hibernate ORM 7.4.17.Final é o provedor de Jakarta Persistence 3.2.
@@ -11,17 +11,26 @@ No PowerShell, a partir da raiz do projeto:
 
 ```powershell
 .\scripts\Preparar-Ambiente.ps1
-.\scripts\mvn.ps1 package liberty:dev
+.\scripts\Instalar-Auth.ps1
+.\scripts\Migrar-Auth.ps1
+.\scripts\mvn.ps1 package
+.\scripts\Configurar-ClienteOidc.ps1
+.\scripts\mvn.ps1 liberty:dev
 ```
 
-O primeiro comando baixa Temurin JDK 21 e Maven 3.9.11 para `.tools`, verificando
+O primeiro comando baixa Temurin JDK 25 e Maven 3.9.11 para `.tools`, verificando
 os checksums publicados. Nenhuma instalação global ou alteração de PATH é feita.
 O Maven armazena as dependências em `.m2/repository` dentro do projeto.
+O segundo comando prepara a biblioteca local em `E:\git\libs` e executa seus testes.
+O Flyway aplica as migrations oficiais de `E:\git\libs\web\migrations`.
+O configurador registra o cliente OIDC do Avalia e salva sua credencial em `.runtime`.
 O modo de desenvolvimento instala o Liberty e suas features, compila e publica
 a aplicação, acompanhando alterações. Use Ctrl+C para encerrar o modo dev.
 
 O `package` prepara as bibliotecas compartilhadas antes de iniciar o modo dev.
-Se já possuir JDK 21 e Maven 3.9.11 ou posterior, use `mvn package liberty:dev` diretamente.
+O `server.env` fixa `JAVA_HOME` no JDK 25 local do projeto, inclusive ao iniciar o
+Liberty diretamente. Ajuste esse caminho ao mudar a pasta do checkout.
+Se já possuir JDK 25 e Maven 3.9.11 ou posterior, use `mvn package liberty:dev` diretamente.
 
 ## Executar e parar em segundo plano
 
@@ -31,9 +40,8 @@ Se já possuir JDK 21 e Maven 3.9.11 ou posterior, use `mvn package liberty:dev`
 ```
 
 Acesse http://localhost:8080/avalia/ após a inicialização.
-O listener fica restrito a `localhost`. Portas padrão: HTTP 8080 e HTTPS 9443.
-A porta HTTPS requer configuração de certificado/keystore antes de ser utilizada.
-As portas podem ser sobrescritas por variáveis do Liberty, como `HTTP_PORT` e `HTTPS_PORT`.
+O listener fica restrito a `localhost`, na porta HTTP 8080; HTTPS está desativado.
+As páginas exigem login pelo provedor OIDC integrado.
 
 ## Arquivos principais
 
@@ -49,6 +57,7 @@ local. Para produção, altere para `Production` e configure TLS e os demais req
 do ambiente. A interface usa Bootstrap 5.3.9 com tema próprio e recursos locais.
 Veja [como reutilizar o template e integrar o usuário](docs/layout.md).
 Veja também [como criar DAOs com injeção e transações JTA](docs/persistencia.md).
+Veja [como preparar e acessar o provedor OIDC hospedado no Avalia](docs/autenticacao.md).
 O menu Avaliações abre a [listagem de instrumentos avaliativos](docs/instrumento-avaliativo.md).
 
 ## PostgreSQL e Hibernate
