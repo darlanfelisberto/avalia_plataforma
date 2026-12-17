@@ -15,7 +15,7 @@ No PowerShell, a partir da raiz do projeto:
 .\scripts\Migrar-Auth.ps1
 .\scripts\mvn.ps1 package
 .\scripts\Configurar-ClienteOidc.ps1
-.\scripts\mvn.ps1 liberty:dev
+mvn liberty:dev
 ```
 
 O primeiro comando baixa Temurin JDK 25 e Maven 3.9.11 para `.tools`, verificando
@@ -27,10 +27,9 @@ O configurador registra o cliente OIDC do Avalia e salva sua credencial em `.run
 O modo de desenvolvimento instala o Liberty e suas features, compila e publica
 a aplicação, acompanhando alterações. Use Ctrl+C para encerrar o modo dev.
 
-O `package` prepara as bibliotecas compartilhadas antes de iniciar o modo dev.
-O `server.env` fixa `JAVA_HOME` no JDK 25 local do projeto, inclusive ao iniciar o
-Liberty diretamente. Ajuste esse caminho ao mudar a pasta do checkout.
-Se já possuir JDK 25 e Maven 3.9.11 ou posterior, use `mvn package liberty:dev` diretamente.
+Com o ambiente de autenticação preparado e Java 25 configurado no Windows, execute
+`mvn liberty:dev` na raiz do projeto. O plugin do Liberty copia as bibliotecas
+compartilhadas do Hibernate e do PostgreSQL durante a inicialização do modo dev.
 
 ## Executar e parar em segundo plano
 

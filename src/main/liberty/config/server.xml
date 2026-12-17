@@ -7,11 +7,8 @@
         <feature>servlet-6.1</feature>
         <feature>appSecurity-6.0</feature>
         <feature>concurrent-3.1</feature>
-        <feature>data-1.0</feature>
-        <feature>enterpriseBeansLite-4.0</feature>
         <feature>jsonb-3.0</feature>
         <feature>jsonp-2.1</feature>
-        <feature>pages-4.0</feature>
         <feature>restfulWS-4.0</feature>
         <feature>validation-3.1</feature>
         <feature>websocket-2.2</feature>
@@ -59,7 +56,9 @@
     <variable name="db.password" defaultValue="postgres"/>
 
     <library id="HibernateLib">
-        <fileset dir="${shared.resource.dir}/hibernate" includes="*.jar"/>
+        <!-- Jakarta e JAXB são fornecidos pelas features do servidor. -->
+        <fileset dir="${shared.resource.dir}/hibernate"
+                 includes="hibernate-core-*.jar,hibernate-models-*.jar,jboss-logging-*.jar,byte-buddy-*.jar,antlr4-runtime-*.jar"/>
     </library>
     <bell libraryRef="HibernateLib"/>
     <jpa defaultPersistenceProvider="org.hibernate.jpa.HibernatePersistenceProvider"

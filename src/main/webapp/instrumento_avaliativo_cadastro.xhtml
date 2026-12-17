@@ -16,13 +16,13 @@
       <div class="col-12 col-md-6"><h:outputLabel for="status" value="Status *" styleClass="form-label"/><h:selectOneMenu id="status" value="#{instrumentoAvaliativoCadastroBean.codigoStatus}" styleClass="form-select" required="true" label="status"><f:selectItem itemLabel="Selecione" itemValue="#{null}" noSelectionOption="true"/><f:selectItems value="#{instrumentoAvaliativoCadastroBean.statusDisponiveis}" var="opcao" itemLabel="#{opcao.descricao}" itemValue="#{opcao.codigo}"/></h:selectOneMenu></div>
       <div class="col-12 col-md-6">
        <p:outputLabel for="tipoEntidade" value="Quem pode responder" styleClass="form-label"/>
-       <p:selectManyMenu id="tipoEntidade" value="#{instrumentoAvaliativoCadastroBean.tiposRespondentesIds}"
-                         converter="jakarta.faces.UUID" styleClass="w-100" showCheckbox="true"
+       <p:selectManyMenu id="tipoEntidade" value="#{instrumentoAvaliativoCadastroBean.instrumento.tiposEntidadeAvaliada}"
+                         converter="ds.modelConverter" styleClass="w-100" showCheckbox="true"
                          filter="true" filterMatchMode="contains" scrollHeight="160"
                          required="true" requiredMessage="Selecione ao menos um tipo de respondente."
                          label="Quem pode responder">
         <f:selectItems value="#{instrumentoAvaliativoCadastroBean.tipos}" var="opcao"
-                       itemLabel="#{opcao.nome}" itemValue="#{opcao.id}"/>
+                       itemLabel="#{opcao.nome}" itemValue="#{opcao}"/>
        </p:selectManyMenu>
       </div>
       <div class="col-12 col-md-6"><h:outputLabel for="inicio" value="Início da aplicação *" styleClass="form-label"/><h:inputText id="inicio" value="#{instrumentoAvaliativoCadastroBean.inicio}" pt:type="datetime-local" styleClass="form-control" required="true" label="inicio"><f:convertDateTime type="localDateTime" pattern="yyyy-MM-dd'T'HH:mm"/></h:inputText></div>

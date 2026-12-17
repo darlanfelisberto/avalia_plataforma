@@ -6,12 +6,12 @@ import java.util.Objects;
 import org.hibernate.proxy.HibernateProxy;
 
 /** Identidade comum às entidades, sem adicionar atributos ao mapeamento JPA. */
-public abstract class Model<ID extends Serializable> implements Serializable {
+public abstract class Model<T> implements Serializable {
 
     @Serial
     private static final long serialVersionUID = 1L;
 
-    public abstract ID getId();
+    public abstract T getId();
 
     @Override
     public final boolean equals(Object object) {

@@ -14,7 +14,7 @@ Na raiz do projeto, com Java/Maven já preparados:
 .\scripts\Migrar-Auth.ps1
 .\scripts\mvn.ps1 package
 .\scripts\Configurar-ClienteOidc.ps1
-.\scripts\mvn.ps1 liberty:dev
+mvn liberty:dev
 .\scripts\Validar-Auth.ps1
 ```
 

@@ -38,4 +38,4 @@ if (-not (Test-Path (Join-Path $mavenFolder 'bin/mvn.cmd'))) {
     Expand-Archive -LiteralPath $mavenArchive -DestinationPath $toolsDirectory -Force
 }
 
-Write-Output 'JDK 25 e Maven disponíveis em .tools. Execute .\scripts\mvn.ps1 package liberty:dev.'
+Write-Output 'JDK 25 e Maven disponíveis em .tools. Para iniciar, use mvn liberty:dev com o JDK 25 instalado ou .\scripts\mvn.ps1 liberty:dev com as ferramentas portáteis.'

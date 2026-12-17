@@ -110,6 +110,24 @@
                 <version>${liberty.maven.plugin.version}</version>
                 <configuration>
                     <serverName>avaliaServer</serverName>
+                    <copyDependencies>
+                        <dependencyGroup>
+                            <location>${project.build.directory}/liberty/wlp/usr/shared/resources/hibernate</location>
+                            <dependency>
+                                <groupId>org.hibernate.orm</groupId>
+                                <artifactId>hibernate-core</artifactId>
+                                <version>${hibernate.version}</version>
+                            </dependency>
+                        </dependencyGroup>
+                        <dependencyGroup>
+                            <location>${project.build.directory}/liberty/wlp/usr/shared/resources/postgresql</location>
+                            <dependency>
+                                <groupId>org.postgresql</groupId>
+                                <artifactId>postgresql</artifactId>
+                                <version>${postgresql.version}</version>
+                            </dependency>
+                        </dependencyGroup>
+                    </copyDependencies>
                     <runtimeArtifact>
                         <groupId>io.openliberty</groupId>
                         <artifactId>openliberty-runtime</artifactId>
