@@ -1,6 +1,5 @@
 <ui:composition template="/WEB-INF/templates/layout.xhtml"
  xmlns:ui="jakarta.faces.facelets" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core" xmlns:p="primefaces" xmlns:pt="jakarta.faces.passthrough">
- <ui:param name="menuAtivo" value="avaliacoes"/>
  <ui:define name="metadata"><f:metadata><f:viewParam name="id" value="#{instrumentoAvaliativoCadastroBean.id}"/><f:viewAction action="#{instrumentoAvaliativoCadastroBean.carregar}"/></f:metadata></ui:define>
  <ui:define name="styles"><h:outputStylesheet name="styles/instrumento-cadastro.css"/><h:outputStylesheet name="styles/primefaces-overrides.css"/></ui:define>
  <ui:define name="conteudo">

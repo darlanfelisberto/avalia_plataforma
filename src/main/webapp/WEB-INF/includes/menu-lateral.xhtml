@@ -15,11 +15,12 @@
         </div>
         <nav class="sidebar-navigation" aria-label="Menu principal">
             <span class="navigation-label">PRINCIPAL</span>
-            <h:link outcome="/index" styleClass="sidebar-link #{itemMenuAtivo eq 'inicio' ? 'is-active' : ''}" pt:aria-current="#{itemMenuAtivo eq 'inicio' ? 'page' : null}"><t:icone nome="grid"/><span>Visão geral</span></h:link>
-            <h:link outcome="/instrumento_avaliativo" styleClass="sidebar-link #{itemMenuAtivo eq 'avaliacoes' ? 'is-active' : ''}" pt:aria-current="#{itemMenuAtivo eq 'avaliacoes' ? 'page' : null}"><t:icone nome="clipboard"/><span>Avaliações</span></h:link>
-            <h:link outcome="/comunidade" styleClass="sidebar-link #{itemMenuAtivo eq 'comunidade' ? 'is-active' : ''}" pt:aria-current="#{itemMenuAtivo eq 'comunidade' ? 'page' : null}"><t:icone nome="users"/><span>Comunidade</span></h:link>
+            <h:link outcome="/index" styleClass="sidebar-link" pt:data-menu-pages="./"><t:icone nome="grid"/><span>Visão geral</span></h:link>
+            <h:link outcome="/instrumento_avaliativo" styleClass="sidebar-link"
+                    pt:data-menu-pages="instrumento_avaliativo_cadastro.xhtml instrumento_avaliativo_visualizar.xhtml"><t:icone nome="clipboard"/><span>Instrumento Avaliaivo</span></h:link>
+            <h:link outcome="/comunidade" styleClass="sidebar-link"><t:icone nome="users"/><span>Comunidade</span></h:link>
             <span class="navigation-label navigation-label-secondary">ACOMPANHAMENTO</span>
-            <h:link outcome="/relatorios" styleClass="sidebar-link #{itemMenuAtivo eq 'relatorios' ? 'is-active' : ''}" pt:aria-current="#{itemMenuAtivo eq 'relatorios' ? 'page' : null}"><t:icone nome="chart"/><span>Relatórios</span></h:link>
+            <h:link outcome="/relatorios" styleClass="sidebar-link"><t:icone nome="chart"/><span>Relatórios</span></h:link>
             <ui:insert name="menuAdicional"/>
         </nav>
         <div class="sidebar-bottom">
