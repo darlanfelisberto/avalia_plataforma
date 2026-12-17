@@ -31,7 +31,7 @@ public class InstrumentoTipoEntidadeAvaliada extends Model<UUID> {
     private InstrumentoAvaliativo instrumentoAvaliativo;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "tipo_entidade_alvo_id", referencedColumnName = "tipo_entidade_id", nullable = false, foreignKey = @ForeignKey(name = "fkaa2jwk0iwjd8bpo9foy85hvgg"))
+    @JoinColumn(name = "tipo_entidade_id", referencedColumnName = "tipo_entidade_id", nullable = false, foreignKey = @ForeignKey(name = "fkaa2jwk0iwjd8bpo9foy85hvgg"))
     private TipoEntidade tipoEntidadeAlvo;
 
     public InstrumentoTipoEntidadeAvaliada() {

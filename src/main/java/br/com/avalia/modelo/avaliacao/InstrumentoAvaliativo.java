@@ -2,23 +2,12 @@ package br.com.avalia.modelo.avaliacao;
 
 import br.com.avalia.modelo.academico.Pessoa;
 import br.com.avalia.modelo.Model;
-import jakarta.persistence.Column;
-import jakarta.persistence.CascadeType;
-import jakarta.persistence.OneToMany;
-import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.ForeignKey;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
+
 import java.io.Serial;
 import java.time.OffsetDateTime;
-import java.util.UUID;
-import java.util.List;
-import java.util.ArrayList;
+import java.util.*;
+
 import org.hibernate.annotations.TimeZoneStorage;
 import org.hibernate.annotations.TimeZoneStorageType;
 
@@ -77,8 +66,14 @@ public class InstrumentoAvaliativo extends Model<UUID> {
     @Column(name = "titulo", nullable = false, length = 200)
     private String titulo;
 
-    @OneToMany(mappedBy = "instrumentoAvaliativo", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<InstrumentoTipoEntidadeAvaliada> tiposEntidadeAvaliada = new ArrayList<>();
+    @ManyToMany
+    @JoinTable(
+            name = "instrumento_tipo_entidade_avaliada",
+            schema = "avaliacao",
+            joinColumns = { @JoinColumn(name = "instrumento_avaliativo_id") },
+            inverseJoinColumns = { @JoinColumn(name = "tipo_entidade_id") }
+    )
+    private Set<TipoEntidade> tiposEntidadeAvaliada = new LinkedHashSet<>();
 
     @OneToMany(mappedBy = "instrumentoAvaliativo", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<InstrumentoTipoEntidadeRespondente> tiposRespondentes = new ArrayList<>();
@@ -199,8 +194,12 @@ public class InstrumentoAvaliativo extends Model<UUID> {
         this.titulo = titulo;
     }
 
-    public List<InstrumentoTipoEntidadeAvaliada> getTiposEntidadeAvaliada() {
+    public Set<TipoEntidade> getTiposEntidadeAvaliada() {
         return tiposEntidadeAvaliada;
+    }
+
+    public void setTiposEntidadeAvaliada(Set<TipoEntidade> tiposEntidadeAvaliada) {
+        this.tiposEntidadeAvaliada = tiposEntidadeAvaliada;
     }
 
     public List<InstrumentoTipoEntidadeRespondente> getTiposRespondentes() {
