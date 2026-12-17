@@ -72,6 +72,21 @@ public class ValidarLoginOidc {
                 require(page.statusCode() == 200, "Acesso autenticado recusado: HTTP " + page.statusCode());
                 require(page.body().contains(username), "Usuário não apareceu na barra superior.");
                 require(page.body().contains("Sair"), "Ação de saída ausente.");
+                for (String missingPath : List.of("/questoes.xhtml", "/pagina-inexistente", "/pagina-inexistente.xhtml")) {
+                    var missing = get(BASE + missingPath);
+                    require(missing.statusCode() == 302, "Página inexistente sem redirect: " + missingPath + " HTTP " + missing.statusCode());
+                    String home = missing.headers().firstValue("location").orElseThrow();
+                    require(URI.create(BASE).resolve(home).toString().equals(BASE + "/index.xhtml"), "Destino do 404 incorreto.");
+                    require(get(URI.create(BASE).resolve(home).toString()).statusCode() == 200, "Inicial não abriu após 404.");
+                }
+                var missingAjax = HTTP.send(HttpRequest.newBuilder(URI.create(BASE + "/pagina-inexistente.xhtml"))
+                        .timeout(Duration.ofSeconds(15)).header("Faces-Request", "partial/ajax")
+                        .POST(HttpRequest.BodyPublishers.noBody()).build(), HttpResponse.BodyHandlers.ofString());
+                require(missingAjax.statusCode() == 200 && missingAjax.body().contains("<partial-response>")
+                        && missingAjax.body().contains("/avalia/index.xhtml"), "404 Ajax sem redirect Faces.");
+                var missingResource = HTTP.send(HttpRequest.newBuilder(URI.create(BASE + "/auth-ui/js/arquivo-inexistente.js"))
+                        .timeout(Duration.ofSeconds(15)).GET().build(), HttpResponse.BodyHandlers.ofString());
+                require(missingResource.statusCode() == 404, "Recurso inexistente deve manter HTTP 404.");
                 var account = COOKIES.getCookieStore().getCookies().stream()
                         .filter(c -> c.getName().equals("oidc_account_sid")).findFirst().orElseThrow();
                 require(!account.getSecure() && account.isHttpOnly(), "Cookie da conta incompatível com HTTP.");
@@ -107,7 +122,7 @@ public class ValidarLoginOidc {
                 require(get(providerLogout.headers().firstValue("location").orElseThrow()).statusCode() == 200,
                         "Tela de login inacessível após sair.");
                 require(get(BASE + "/instrumento_avaliativo.xhtml").statusCode() == 302, "Página acessível depois de sair.");
-                System.out.println("OK: login HTTP com PKCE, callback, tabela, usuário no topo e saída completa por postback Faces.");
+                System.out.println("OK: login HTTP com PKCE, páginas 404 e Ajax redirecionados à inicial, tabela, usuário no topo e saída Faces.");
             } finally {
                 List<UUID> flows = new ArrayList<>();
                 try (var query = db.prepareStatement("delete from auth.auth_login where auth_user_id=? returning fluxo_id")) {

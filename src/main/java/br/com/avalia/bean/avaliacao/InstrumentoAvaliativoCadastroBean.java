@@ -43,6 +43,7 @@ public class InstrumentoAvaliativoCadastroBean implements Serializable {
     private LocalDateTime consolidado;
     private List<Status> statusDisponiveis;
     private List<TipoEntidade> tipos;
+    private List<UUID> tiposRespondentesIds;
     private List<ConjuntoOpcao> conjuntos;
     private List<InstrumentoSessao> sessoes;
     private Map<UUID, List<SessaoQuestao>> questoesPorSessao;
@@ -58,9 +59,10 @@ public class InstrumentoAvaliativoCadastroBean implements Serializable {
     public void inicializar() {
         tiposQuestao = tipoQuestaoDAO.listarTodos();
         instrumento = new InstrumentoAvaliativo();
+        tiposRespondentesIds = new ArrayList<>();
         instrumento.setAnonimo(true); instrumento.setPermiteEdicao(true);
         codigoStatus = "RASCUNHO";
-        statusDisponiveis = statusDAO.listarTodos(); tipos = dao.tiposAvaliados(); conjuntos = dao.conjuntos();
+        statusDisponiveis = statusDAO.listarTodos(); tipos = dao.tiposRespondentes(); conjuntos = dao.conjuntos();
         sessoes = List.of(); questoesPorSessao = new LinkedHashMap<>(); questoes = List.of(); novaSessao(); novaQuestao();
     }
 
@@ -73,6 +75,7 @@ public class InstrumentoAvaliativoCadastroBean implements Serializable {
             return "/instrumento_avaliativo?faces-redirect=true";
         }
         instrumento = encontrado; instrumentoSalvoId = encontrado.getId();
+        tiposRespondentesIds = new ArrayList<>(encontrado.getTiposRespondentes().stream().map(v -> v.getTipoEntidade().getId()).toList());
         codigoStatus = encontrado.getStatus().getCodigo();
         pessoaId = encontrado.getPessoa()==null ? null : encontrado.getPessoa().getId();
         inicio = local(encontrado.getInicioAplicacao()); fim = local(encontrado.getFimAplicacao());
@@ -86,7 +89,7 @@ public class InstrumentoAvaliativoCadastroBean implements Serializable {
         executar(() -> {
             instrumento.setInicioAplicacao(offset(inicio)); instrumento.setFimAplicacao(offset(fim));
             instrumento.setConsolidadoEm(offset(consolidado));
-            var salvo = dao.gravar(instrumento, codigoStatus, pessoaId);
+            var salvo = dao.gravar(instrumento, codigoStatus, pessoaId, tiposRespondentesIds);
             instrumento = salvo; instrumentoSalvoId = salvo.getId(); id = salvo.getId();
             mensagem(FacesMessage.SEVERITY_INFO, "Instrumento salvo. A aba Sessões e questões está disponível.");
         });
@@ -227,6 +230,8 @@ public class InstrumentoAvaliativoCadastroBean implements Serializable {
     public List<Status> getStatusDisponiveis() { return statusDisponiveis; }
     public List<TipoQuestao> getTiposQuestao() { return tiposQuestao; }
     public List<TipoEntidade> getTipos() { return tipos; }
+    public List<UUID> getTiposRespondentesIds() { return tiposRespondentesIds; }
+    public void setTiposRespondentesIds(List<UUID> valor) { tiposRespondentesIds = valor; }
     public List<ConjuntoOpcao> getConjuntos() { return conjuntos; }
     public List<InstrumentoSessao> getSessoes() { return sessoes; }
     public Map<UUID, List<SessaoQuestao>> getQuestoesPorSessao() { return questoesPorSessao; }

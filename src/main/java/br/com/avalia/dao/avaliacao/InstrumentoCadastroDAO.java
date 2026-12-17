@@ -7,6 +7,8 @@ import jakarta.enterprise.context.RequestScoped;
 import jakarta.transaction.Transactional;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.UUID;
 
 @RequestScoped
@@ -14,12 +16,12 @@ public class InstrumentoCadastroDAO extends InjectEntityDAO<InstrumentoAvaliativ
     public InstrumentoCadastroDAO() { super(InstrumentoAvaliativo.class); }
 
     public InstrumentoAvaliativo buscar(UUID id) {
-        return entityManager.createQuery("select i from InstrumentoAvaliativo i join fetch i.status left join fetch i.pessoa where i.instrumentoAvaliativoId=:id", InstrumentoAvaliativo.class)
+        return entityManager.createQuery("select distinct i from InstrumentoAvaliativo i join fetch i.status left join fetch i.pessoa left join fetch i.tiposRespondentes t left join fetch t.tipoEntidade where i.instrumentoAvaliativoId=:id", InstrumentoAvaliativo.class)
                 .setParameter("id", id).getResultStream().findFirst().orElse(null);
     }
 
-    public List<TipoEntidade> tiposAvaliados() {
-        return entityManager.createQuery("from TipoEntidade where podeSerAvaliada=true order by nome", TipoEntidade.class).getResultList();
+    public List<TipoEntidade> tiposRespondentes() {
+        return entityManager.createQuery("from TipoEntidade where podeResponder=true order by nome", TipoEntidade.class).getResultList();
     }
 
     public List<ConjuntoOpcao> conjuntos() {
@@ -27,14 +29,20 @@ public class InstrumentoCadastroDAO extends InjectEntityDAO<InstrumentoAvaliativ
     }
 
     @Transactional
-    public InstrumentoAvaliativo gravar(InstrumentoAvaliativo dados, String codigoStatus, Integer pessoaId) {
+    public InstrumentoAvaliativo gravar(InstrumentoAvaliativo dados, String codigoStatus, Integer pessoaId, List<UUID> tiposSelecionados) {
         exigirTexto(dados.getTitulo(), 200, "Título");
         exigirTexto(dados.getCicloReferencia(), 20, "Ciclo");
         exigirTexto(dados.getCriadoPor(), 60, "Responsável");
         if (dados.getInicioAplicacao()==null || dados.getFimAplicacao()==null || !dados.getFimAplicacao().isAfter(dados.getInicioAplicacao()))
             throw new IllegalArgumentException("O fim da aplicação deve ser posterior ao início.");
-        var tipo = entityManager.find(TipoEntidade.class, dados.getTipoEntidadeAvaliadaId());
-        if (tipo==null || !Boolean.TRUE.equals(tipo.getPodeSerAvaliada())) throw new IllegalArgumentException("Selecione um tipo de entidade avaliada válido.");
+        if (tiposSelecionados==null || tiposSelecionados.isEmpty()) throw new IllegalArgumentException("Selecione ao menos um tipo de respondente.");
+        var idsSelecionados = new LinkedHashSet<>(tiposSelecionados);
+        var tiposValidos = new ArrayList<TipoEntidade>();
+        for (UUID tipoId : idsSelecionados) {
+            var tipo = tipoId==null ? null : entityManager.find(TipoEntidade.class, tipoId);
+            if (tipo==null || !Boolean.TRUE.equals(tipo.getPodeResponder())) throw new IllegalArgumentException("Selecione apenas tipos de entidade que podem responder ao instrumento.");
+            tiposValidos.add(tipo);
+        }
         var status = entityManager.createQuery("from Status where codigo=:codigo", Status.class).setParameter("codigo", codigoStatus)
                 .getResultStream().findFirst().orElseThrow(() -> new IllegalArgumentException("Selecione um status válido."));
         var pessoa = pessoaId==null ? null : entityManager.find(Pessoa.class, pessoaId);
@@ -44,7 +52,17 @@ public class InstrumentoCadastroDAO extends InjectEntityDAO<InstrumentoAvaliativ
         destino.setTitulo(dados.getTitulo().strip()); destino.setDescricao(dados.getDescricao());
         destino.setCicloReferencia(dados.getCicloReferencia().strip()); destino.setCriadoPor(dados.getCriadoPor().strip());
         destino.setInicioAplicacao(dados.getInicioAplicacao()); destino.setFimAplicacao(dados.getFimAplicacao());
-        destino.setConsolidadoEm(dados.getConsolidadoEm()); destino.setTipoEntidadeAvaliadaId(tipo.getId());
+        destino.setConsolidadoEm(dados.getConsolidadoEm());
+        destino.getTiposRespondentes().removeIf(vinculo -> !idsSelecionados.contains(vinculo.getTipoEntidade().getId()));
+        var idsExistentes = destino.getTiposRespondentes().stream().map(v -> v.getTipoEntidade().getId()).toList();
+        for (var tipo : tiposValidos) {
+            if (!idsExistentes.contains(tipo.getId())) {
+                var vinculo = new InstrumentoTipoEntidadeRespondente();
+                vinculo.setInstrumentoAvaliativo(destino);
+                vinculo.setTipoEntidade(tipo);
+                destino.getTiposRespondentes().add(vinculo);
+            }
+        }
         destino.setStatus(status); destino.setPessoa(pessoa);
         destino.setAnonimo(Boolean.TRUE.equals(dados.getAnonimo())); destino.setPermiteEdicao(Boolean.TRUE.equals(dados.getPermiteEdicao()));
         destino.setAtualizadoEm(OffsetDateTime.now());

@@ -5,6 +5,10 @@ O menu é fixo à esquerda a partir de 992 px. Abaixo disso, o mesmo menu usa
 o offcanvas do Bootstrap, com fechamento por botão, fundo e tecla Escape.
 O cabeçalho permanece visível durante a rolagem.
 
+Páginas inexistentes (HTTP 404) redirecionam para `/index.xhtml`, mantendo o contexto
+da aplicação. O tratamento também envia o redirecionamento no formato Ajax do Faces.
+Recursos Faces e arquivos sem solicitação de HTML mantêm o status 404.
+
 ## Criar uma página
 
 ```xml
@@ -22,7 +26,7 @@ O cabeçalho permanece visível durante a rolagem.
 </ui:composition>
 ```
 
-`menuAtivo` aceita `inicio`, `avaliacoes`, `questoes`, `comunidade` e `relatorios`.
+`menuAtivo` aceita `inicio`, `avaliacoes`, `comunidade` e `relatorios`.
 Novas entradas podem ser adicionadas no include `menu-lateral.xhtml` ou pelo
 bloco `menuAdicional`. Use links Faces com `outcome` para navegação por GET.
 

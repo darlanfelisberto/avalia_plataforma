@@ -3,6 +3,13 @@
 A primeira tela do cadastro é `src/main/webapp/instrumento_avaliativo.xhtml`.
 Ela usa o template Bootstrap e um `p:dataTable` do PrimeFaces 16.0.2.
 
+O campo **Quem pode responder** usa um `p:selectManyMenu` com caixas de seleção e
+filtro. É obrigatório selecionar pelo menos um tipo habilitado para responder.
+A edição carrega e atualiza os vínculos na tabela
+`avaliacao.instrumento_tipo_entidade_respondente`.
+A migração `scripts/sql/006-instrumento-tipos-respondentes.sql` reaproveita
+seleções anteriores elegíveis nos instrumentos que ainda não têm respondentes.
+
 - `InstrumentoAvaliativoDAO`, em `br.com.avalia.dao.avaliacao`, estende
   `DataTableDAO<InstrumentoAvaliativo>`, que herda `InjectEntityDAO`.
 - `InstrumentoAvalitivoBean`, em `br.com.avalia.bean.avaliacao`, controla a

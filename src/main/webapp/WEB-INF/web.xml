@@ -34,6 +34,14 @@
         <servlet-class>jakarta.faces.webapp.FacesServlet</servlet-class>
         <load-on-startup>1</load-on-startup>
     </servlet>
+    <servlet>
+        <servlet-name>paginaNaoEncontrada</servlet-name>
+        <servlet-class>br.com.avalia.web.PaginaNaoEncontradaServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>paginaNaoEncontrada</servlet-name>
+        <url-pattern>/erro-404</url-pattern>
+    </servlet-mapping>
     <servlet-mapping>
         <servlet-name>facesServlet</servlet-name>
         <url-pattern>*.xhtml</url-pattern>
@@ -62,6 +70,10 @@
             <url-pattern>/jakarta.faces.resource/*</url-pattern>
         </web-resource-collection>
     </security-constraint>
+    <error-page>
+        <error-code>404</error-code>
+        <location>/erro-404</location>
+    </error-page>
     <login-config><auth-method>BASIC</auth-method><realm-name>avalia</realm-name></login-config>
     <security-role><role-name>user</role-name></security-role>
     <security-role><role-name>admin</role-name></security-role>

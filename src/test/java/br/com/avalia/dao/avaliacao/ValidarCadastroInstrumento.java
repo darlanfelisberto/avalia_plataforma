@@ -4,6 +4,7 @@ import br.com.avalia.modelo.avaliacao.*;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.UUID;
+import java.util.List;
 import javax.xml.parsers.DocumentBuilderFactory;
 import org.hibernate.Session;
 import org.hibernate.boot.MetadataSources;
@@ -13,6 +14,7 @@ import org.hibernate.boot.registry.StandardServiceRegistryBuilder;
 public final class ValidarCadastroInstrumento {
     public static void main(String[] args) throws Exception {
         var registry = new StandardServiceRegistryBuilder()
+                .applySetting("hibernate.type.json_format_mapper", "jsonb")
                 .applySetting("hibernate.connection.url", "jdbc:postgresql://localhost:5432/avalia?connectTimeout=10&socketTimeout=30")
                 .applySetting("hibernate.connection.username", "postgres")
                 .applySetting("hibernate.connection.password", "postgres")
@@ -31,16 +33,30 @@ public final class ValidarCadastroInstrumento {
                 UUID id;
                 try {
                     var dao = new DAOTeste(session);
-                    var dados = novo(dao.tiposAvaliados().getFirst().getId());
-                    var instrumento = dao.gravar(dados, "RASCUNHO", null); id = instrumento.getId();
+                    var tipos = dao.tiposRespondentes();
+                    var selecionados = List.of(tipos.get(0).getId(), tipos.get(1).getId());
+                    var dados = novo();
+                    invalido(() -> dao.gravar(dados, "RASCUNHO", null, List.of()));
+                    invalido(() -> dao.gravar(dados, "RASCUNHO", null, List.of(UUID.randomUUID())));
+                    var naoRespondente = session.createQuery("from TipoEntidade where podeResponder=false", TipoEntidade.class).getResultList().getFirst();
+                    invalido(() -> dao.gravar(dados, "RASCUNHO", null, List.of(naoRespondente.getId())));
+                    var instrumento = dao.gravar(dados, "RASCUNHO", null, selecionados); id = instrumento.getId();
                     check(id!=null && dados.getId()==null, "ID deve ser atribuído só ao resultado persistido");
                     session.clear();
                     var salvo = dao.buscar(id);
                     check(salvo!=null && salvo.getStatus().getCodigo().equals("RASCUNHO"), "Gravação de instrumento");
                     check(salvo.getCriadoEm()!=null && salvo.getAtualizadoEm()!=null, "Auditoria gerada");
+                    check(salvo.getTiposRespondentes().size()==2 && salvo.getTiposRespondentes().stream()
+                            .allMatch(v -> selecionados.contains(v.getTipoEntidade().getId())), "Dois tipos devem ser gravados e recarregados");
+                    var vinculoMantidoId = salvo.getTiposRespondentes().stream()
+                            .filter(v -> v.getTipoEntidade().getId().equals(tipos.get(1).getId())).findFirst().orElseThrow().getId();
                     session.detach(salvo); salvo.setTitulo("[TESTE ROLLBACK] Editado");
-                    dao.gravar(salvo, "ENCERRADO", null); session.clear();
+                    dao.gravar(salvo, "ENCERRADO", null, List.of(tipos.get(1).getId(), tipos.get(2).getId(), tipos.get(2).getId())); session.clear();
                     check(dao.buscar(id).getTitulo().endsWith("Editado"), "Atualização do instrumento");
+                    var vinculos = dao.buscar(id).getTiposRespondentes();
+                    check(vinculos.size()==2 && vinculos.stream().noneMatch(v -> v.getTipoEntidade().getId().equals(tipos.get(0).getId()))
+                            && vinculos.stream().anyMatch(v -> v.getTipoEntidade().getId().equals(tipos.get(2).getId())), "Edição deve adicionar e remover tipos sem duplicar vínculos");
+                    check(vinculos.stream().anyMatch(v -> v.getId().equals(vinculoMantidoId)), "Edição deve preservar o vínculo não alterado");
                     var sessao = new InstrumentoSessao(); sessao.setTitulo("Sessão de teste"); sessao.setOrdem(1); sessao.setTipo("SESSAO");
                     invalido(() -> dao.gravarSessao(null, sessao));
                     var salva = dao.gravarSessao(id, sessao);
@@ -49,7 +65,7 @@ public final class ValidarCadastroInstrumento {
                     var questao = new SessaoQuestao(); var q = new Questao(); q.setEnunciado("Como você avalia?"); q.setTipo("DESCRITIVA");
                     questao.setQuestao(q); questao.setOrdem(1); questao.setObrigatoria(true); questao.setPeso(new BigDecimal("1.50"));
                     invalido(() -> dao.gravarQuestao(id, null, questao, null));
-                    var outra = dao.gravar(novo(dados.getTipoEntidadeAvaliadaId()), "RASCUNHO", null);
+                    var outra = dao.gravar(novo(), "RASCUNHO", null, selecionados);
                     invalido(() -> dao.gravarQuestao(outra.getId(), sessaoId, questao, null));
                     var vinculada = dao.gravarQuestao(id, sessaoId, questao, null);
                     UUID vinculoId = vinculada.getId(); session.clear();
@@ -90,9 +106,9 @@ public final class ValidarCadastroInstrumento {
                     check(dao.questoes(id, sessaoId).isEmpty(), "Remoção deve retirar o vínculo da sessão");
                     check(session.find(Questao.class, questaoId)!=null && dao.opcoes(questaoId).size()==2,
                             "Remoção da sessão deve preservar a questão e suas opções");
-                    var periodoInvalido = novo(dados.getTipoEntidadeAvaliadaId()); periodoInvalido.setFimAplicacao(periodoInvalido.getInicioAplicacao());
-                    invalido(() -> dao.gravar(periodoInvalido, "RASCUNHO", null));
-                    invalido(() -> dao.gravar(novo(dados.getTipoEntidadeAvaliadaId()), "INEXISTENTE", null));
+                    var periodoInvalido = novo(); periodoInvalido.setFimAplicacao(periodoInvalido.getInicioAplicacao());
+                    invalido(() -> dao.gravar(periodoInvalido, "RASCUNHO", null, selecionados));
+                    invalido(() -> dao.gravar(novo(), "INEXISTENTE", null, selecionados));
                     System.out.println("Cadastro, edição, auditoria, sessões, questões, validações e vínculos OK.");
                 } finally { tx.rollback(); }
                 session.clear();
@@ -102,9 +118,9 @@ public final class ValidarCadastroInstrumento {
         } finally { StandardServiceRegistryBuilder.destroy(registry); }
     }
 
-    private static InstrumentoAvaliativo novo(UUID tipo) {
+    private static InstrumentoAvaliativo novo() {
         var i = new InstrumentoAvaliativo(); i.setTitulo("[TESTE ROLLBACK] Cadastro"); i.setCicloReferencia("2026.2");
-        i.setCriadoPor("validacao_rollback"); i.setAnonimo(true); i.setPermiteEdicao(true); i.setTipoEntidadeAvaliadaId(tipo);
+        i.setCriadoPor("validacao_rollback"); i.setAnonimo(true); i.setPermiteEdicao(true);
         i.setInicioAplicacao(OffsetDateTime.now()); i.setFimAplicacao(OffsetDateTime.now().plusDays(1)); return i;
     }
     private static void check(boolean valor, String mensagem) { if (!valor) throw new AssertionError(mensagem); }

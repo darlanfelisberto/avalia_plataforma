@@ -3,6 +3,8 @@ package br.com.avalia.modelo.avaliacao;
 import br.com.avalia.modelo.academico.Pessoa;
 import br.com.avalia.modelo.Model;
 import jakarta.persistence.Column;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.ForeignKey;
@@ -15,6 +17,8 @@ import jakarta.persistence.Table;
 import java.io.Serial;
 import java.time.OffsetDateTime;
 import java.util.UUID;
+import java.util.List;
+import java.util.ArrayList;
 import org.hibernate.annotations.TimeZoneStorage;
 import org.hibernate.annotations.TimeZoneStorageType;
 
@@ -73,8 +77,11 @@ public class InstrumentoAvaliativo extends Model<UUID> {
     @Column(name = "titulo", nullable = false, length = 200)
     private String titulo;
 
-    @Column(name = "tipo_entidade_avaliada_id", nullable = false)
-    private UUID tipoEntidadeAvaliadaId;
+    @OneToMany(mappedBy = "instrumentoAvaliativo", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<InstrumentoTipoEntidadeAvaliada> tiposEntidadeAvaliada = new ArrayList<>();
+
+    @OneToMany(mappedBy = "instrumentoAvaliativo", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<InstrumentoTipoEntidadeRespondente> tiposRespondentes = new ArrayList<>();
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_pessoa", referencedColumnName = "id_pessoa", foreignKey = @ForeignKey(name = "fk_instrumento_avaliativo_criado_por_pessoa"))
@@ -192,12 +199,12 @@ public class InstrumentoAvaliativo extends Model<UUID> {
         this.titulo = titulo;
     }
 
-    public UUID getTipoEntidadeAvaliadaId() {
-        return tipoEntidadeAvaliadaId;
+    public List<InstrumentoTipoEntidadeAvaliada> getTiposEntidadeAvaliada() {
+        return tiposEntidadeAvaliada;
     }
 
-    public void setTipoEntidadeAvaliadaId(UUID tipoEntidadeAvaliadaId) {
-        this.tipoEntidadeAvaliadaId = tipoEntidadeAvaliadaId;
+    public List<InstrumentoTipoEntidadeRespondente> getTiposRespondentes() {
+        return tiposRespondentes;
     }
 
     public Pessoa getPessoa() {
