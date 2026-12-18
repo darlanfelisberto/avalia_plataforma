@@ -24,8 +24,12 @@ public class UsuarioBean {
         return request.getUserPrincipal() == null ? "" : request.getUserPrincipal().getName();
     }
 
+    public boolean isAdministrador() {
+        return request.isUserInRole("admin");
+    }
+
     public String getPerfil() {
-        return request.isUserInRole("admin") ? "Administrador" : "Usuário";
+        return isAdministrador() ? "Administrador" : "Usuário";
     }
 
     public void sair() throws ServletException, IOException {

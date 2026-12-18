@@ -42,6 +42,8 @@
         <properties>
 <!--            <property name="hibernate.enable_lazy_load_no_trans" value="true"/>-->
             <property name="hibernate.hbm2ddl.auto" value="update"/>
+            <property name="hibernate.show_sql" value="true"/>
+            <property name="hibernate.format_sql" value="true"/>
             <property name="hibernate.transaction.jta.platform"
                       value="org.hibernate.engine.transaction.jta.platform.internal.WebSphereLibertyJtaPlatform"/>
         </properties>

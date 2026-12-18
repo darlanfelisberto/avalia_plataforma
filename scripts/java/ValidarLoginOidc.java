@@ -39,7 +39,7 @@ public class ValidarLoginOidc {
                     insert.setString(4, Base64.getEncoder().encodeToString(hash));
                     insert.setString(5, Base64.getEncoder().encodeToString(salt)); insert.executeUpdate();
                 }
-                var protectedPage = get(BASE + "/instrumento_avaliativo.xhtml");
+                var protectedPage = get(BASE + "/avaliacoes.xhtml");
                 require(protectedPage.statusCode() == 302, "A página anônima deve iniciar OIDC: HTTP " + protectedPage.statusCode());
                 String authorization = protectedPage.headers().firstValue("location").orElseThrow();
                 require(authorization.contains("code_challenge_method=S256"), "PKCE S256 ausente.");
@@ -68,8 +68,13 @@ public class ValidarLoginOidc {
                 var callback = get(redirect.group(1).replace("\\/", "/"));
                 require(callback.statusCode() == 302 || callback.statusCode() == 303,
                         "Callback OIDC recusado: HTTP " + callback.statusCode());
-                var page = get(BASE + "/instrumento_avaliativo.xhtml");
+                var page = get(BASE + "/avaliacoes.xhtml");
                 require(page.statusCode() == 200, "Acesso autenticado recusado: HTTP " + page.statusCode());
+                require(page.body().contains("Nenhuma avaliação aberta"), "Conta sem perfil recebeu avaliações.");
+                for (String path : List.of("/instrumento_avaliativo.xhtml", "/instrumento_avaliativo_cadastro.xhtml",
+                        "/instrumento_avaliativo_visualizar.xhtml", "/tipo_entidade_permissao.xhtml")) {
+                    require(get(BASE + path).statusCode() == 403, "Cadastro acessível sem permissão: " + path);
+                }
                 require(page.body().contains(username), "Usuário não apareceu na barra superior.");
                 require(page.body().contains("Sair"), "Ação de saída ausente.");
                 for (String missingPath : List.of("/questoes.xhtml", "/pagina-inexistente", "/pagina-inexistente.xhtml")) {
@@ -106,7 +111,7 @@ public class ValidarLoginOidc {
                         URLEncoder.encode(e.getKey(), java.nio.charset.StandardCharsets.UTF_8)+"="+
                         URLEncoder.encode(e.getValue(), java.nio.charset.StandardCharsets.UTF_8))
                         .collect(java.util.stream.Collectors.joining("&"));
-                var logout = HTTP.send(HttpRequest.newBuilder(URI.create(BASE + "/instrumento_avaliativo.xhtml"))
+                var logout = HTTP.send(HttpRequest.newBuilder(URI.create(BASE + "/avaliacoes.xhtml"))
                         .timeout(Duration.ofSeconds(15)).header("Content-Type", "application/x-www-form-urlencoded")
                         .POST(HttpRequest.BodyPublishers.ofString(formBody)).build(), HttpResponse.BodyHandlers.ofString());
                 require(logout.statusCode() == 302 || logout.statusCode() == 303, "Saída Faces: HTTP " + logout.statusCode());
@@ -122,7 +127,7 @@ public class ValidarLoginOidc {
                 require(get(providerLogout.headers().firstValue("location").orElseThrow()).statusCode() == 200,
                         "Tela de login inacessível após sair.");
                 require(get(BASE + "/instrumento_avaliativo.xhtml").statusCode() == 302, "Página acessível depois de sair.");
-                System.out.println("OK: login HTTP com PKCE, páginas 404 e Ajax redirecionados à inicial, tabela, usuário no topo e saída Faces.");
+                System.out.println("OK: login HTTP com PKCE, 404 e Ajax, avaliações, acesso administrativo, usuário no topo e saída Faces.");
             } finally {
                 List<UUID> flows = new ArrayList<>();
                 try (var query = db.prepareStatement("delete from auth.auth_login where auth_user_id=? returning fluxo_id")) {

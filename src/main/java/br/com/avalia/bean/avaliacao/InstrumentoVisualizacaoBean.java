@@ -39,19 +39,9 @@ public class InstrumentoVisualizacaoBean implements Serializable {
         sessoes = dao.sessoes(id);
         var questoes = dao.questoesDoInstrumento(id);
         sessoes.forEach(s -> questoesPorSessao.put(s.getId(), new ArrayList<>()));
-        Map<UUID,List<OpcaoQuestao>> porQuestao = new HashMap<>();
-        Map<UUID,List<OpcaoQuestao>> porConjunto = new HashMap<>();
-        for (var opcao : dao.opcoesDoInstrumento(id)) {
-            porConjunto.computeIfAbsent(opcao.getConjuntoOpcao().getId(), key -> new ArrayList<>()).add(opcao);
-            if (opcao.getQuestao()!=null) porQuestao.computeIfAbsent(opcao.getQuestao().getId(), key -> new ArrayList<>()).add(opcao);
-        }
+        opcoesPorQuestao = dao.opcoesPorQuestao(id, questoes);
         for (var vinculo : questoes) {
             questoesPorSessao.get(vinculo.getInstrumentoSessao().getId()).add(vinculo);
-            var questao = vinculo.getQuestao();
-            var opcoes = "ESCALAS".equals(questao.getTipo()) && questao.getConjuntoOpcao()!=null
-                    ? porConjunto.getOrDefault(questao.getConjuntoOpcao().getId(), List.of())
-                    : porQuestao.getOrDefault(questao.getId(), List.of());
-            opcoesPorQuestao.put(questao.getId(), opcoes);
         }
         return null;
     }

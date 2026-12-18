@@ -1,0 +1,46 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml" xmlns:ui="jakarta.faces.facelets"
+                xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core" xmlns:t="avalia.tags"
+                xmlns:av="jakarta.faces.composite/avaliacao">
+    <ui:param name="tituloPagina" value="Responder avaliação"/>
+    <ui:define name="metadata">
+        <f:metadata>
+            <f:viewParam id="id" name="id" value="#{responderAvaliacaoBean.id}" converterMessage="Identificador de avaliação inválido."/>
+            <f:viewAction action="#{responderAvaliacaoBean.carregar}"/>
+        </f:metadata>
+    </ui:define>
+    <ui:define name="styles">
+        <h:outputStylesheet name="styles/instrumento-cadastro.css"/>
+        <h:outputStylesheet name="styles/avaliacoes.css"/>
+    </ui:define>
+    <ui:define name="conteudo">
+        <div class="avaliacoes">
+            <h:link outcome="/avaliacoes" styleClass="avaliacao-voltar"><t:icone nome="arrow-left"/> Voltar às avaliações</h:link>
+            <h:form id="respostasForm" rendered="#{not empty responderAvaliacaoBean.instrumento}">
+                <h1>#{responderAvaliacaoBean.instrumento.titulo}</h1>
+                <h:outputText value="#{responderAvaliacaoBean.instrumento.descricao}" styleClass="avaliacao-descricao"/>
+                <p class="avaliacao-privacidade">
+                    #{responderAvaliacaoBean.instrumento.anonimo ? 'Respostas anônimas. O envio é definitivo.' :
+                    (responderAvaliacaoBean.instrumento.permiteEdicao ? 'Respostas identificadas. Você pode editá-las até o fim do prazo.' :
+                    'Respostas identificadas. O envio é definitivo.')}
+                </p>
+                <ui:repeat id="sessoes" value="#{responderAvaliacaoBean.sessoes}" var="sessao">
+                    <section class="instrumento-sessao">
+                        <header class="instrumento-sessao-cabecalho">
+                            <div>
+                                <span class="instrumento-sessao-ordem">Sessão #{sessao.ordem}</span>
+                                <h2>#{sessao.titulo}</h2>
+                                <h:outputText value="#{sessao.descricao}" styleClass="instrumento-sessao-descricao"/>
+                            </div>
+                        </header>
+                        <div class="instrumento-sessao-questoes">
+                            <ui:repeat id="itens" value="#{responderAvaliacaoBean.porSessao[sessao]}" var="item">
+                                <av:resposta id="resposta" value="#{item}"/>
+                            </ui:repeat>
+                        </div>
+                    </section>
+                </ui:repeat>
+                <h:commandButton id="enviar" value="Enviar respostas" action="#{responderAvaliacaoBean.enviar}" styleClass="btn btn-avalia"/>
+            </h:form>
+        </div>
+    </ui:define>
+</ui:composition>

@@ -29,6 +29,17 @@ public class Participacao extends Model<UUID> {
     @Column(name = "participacao_id", nullable = false)
     private UUID participacaoId;
 
+    @Column(name = "auth_user_id")
+    private UUID usuarioId;
+
+    public UUID getUsuarioId() {
+        return usuarioId;
+    }
+
+    public void setUsuarioId(UUID usuarioId) {
+        this.usuarioId = usuarioId;
+    }
+
     @TimeZoneStorage(TimeZoneStorageType.NATIVE)
     @Column(name = "registrada_em", nullable = false)
     private OffsetDateTime registradaEm;

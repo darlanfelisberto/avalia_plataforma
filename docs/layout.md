@@ -74,7 +74,7 @@ e tag files ficam protegidos de acesso HTTP direto em `WEB-INF`.
 O CSS usa variáveis `--av-*` para cores e medidas. Os estilos personalizados
 ficam em arquivo separado. A licença MIT do Bootstrap acompanha a distribuição.
 
-A página inicial demonstra o layout. O menu Avaliações abre a listagem real em
-`instrumento_avaliativo.xhtml`. O endereço antigo `avaliacoes.xhtml` redireciona
-para essa página. As páginas de questões, comunidade e relatórios são bases
-visuais para os módulos futuros, com indicação de que estão em preparação.
+O menu Avaliações e os atalhos da página inicial abrem `avaliacoes.xhtml`.
+Ao responder em `responder_avaliacao.xhtml`, o mesmo item permanece ativo.
+Administradores também acessam Instrumentos avaliativos e Quem avalia quem
+na seção Cadastros.

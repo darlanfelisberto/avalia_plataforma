@@ -10,6 +10,22 @@ A edição carrega e atualiza os vínculos na tabela
 A migração `scripts/sql/006-instrumento-tipos-respondentes.sql` reaproveita
 seleções anteriores elegíveis nos instrumentos que ainda não têm respondentes.
 
+Em **Quem avalia quem**, o administrador seleciona um tipo de respondente e salva
+os tipos que ele pode avaliar. Se o instrumento tiver destinos em **Quem será
+avaliado**, o mesmo perfil de respondente deve ter permissão para todos eles.
+Instrumentos sem destino usam somente os tipos de respondente selecionados.
+
+Em **Avaliações**, a conta autenticada é vinculada ao cadastro acadêmico pelo
+CPF. Os vínculos acadêmicos determinam os perfis de docente, servidor, aluno
+e egresso. A comunidade externa usa a permissão `EXTERNO` no provedor.
+O instrumento precisa estar em aplicação, dentro do prazo, sem consolidação
+e com questões que possam ser respondidas.
+
+A migração `scripts/sql/007-participacao-usuario.sql` limita a participação a
+uma por conta e instrumento. Em envios anônimos, o vínculo entre participação
+e resposta fica vazio. Respostas identificadas podem ser editadas durante a
+aplicação se a configuração do instrumento permitir.
+
 - `InstrumentoAvaliativoDAO`, em `br.com.avalia.dao.avaliacao`, estende
   `DataTableDAO<InstrumentoAvaliativo>`, que herda `InjectEntityDAO`.
 - `InstrumentoAvalitivoBean`, em `br.com.avalia.bean.avaliacao`, controla a

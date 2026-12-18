@@ -115,7 +115,7 @@
         <classloader commonLibraryRef="HibernateLib"/>
         <application-bnd>
             <security-role name="user"><special-subject type="ALL_AUTHENTICATED_USERS"/></security-role>
-            <security-role name="admin"><group name="admin"/></security-role>
+            <security-role name="admin"><group name="admin" access-id="group:avalia/admin"/></security-role>
         </application-bnd>
     </webApplication>
     <applicationManager autoExpand="true"/>

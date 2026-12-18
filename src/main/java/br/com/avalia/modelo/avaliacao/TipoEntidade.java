@@ -1,14 +1,10 @@
 package br.com.avalia.modelo.avaliacao;
 
 import br.com.avalia.modelo.Model;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
+import jakarta.persistence.*;
+
 import java.io.Serial;
+import java.util.Set;
 import java.util.UUID;
 import org.hibernate.annotations.DynamicInsert;
 
@@ -38,6 +34,15 @@ public class TipoEntidade extends Model<UUID> {
 
     @Column(name = "pode_responder", nullable = false)
     private Boolean podeResponder;
+
+    @ManyToMany(cascade = CascadeType.ALL)
+    @JoinTable(
+            name = "tipo_entidade_avaliadora",
+            schema = "avaliacao",
+            joinColumns = { @JoinColumn(name = "tipo_entidade_id") },
+            inverseJoinColumns = { @JoinColumn(name = "tipo_entidade_avaliadora_id") }
+    )
+    private Set<TipoEntidade> listEntidadeAvaliadora;
 
     public TipoEntidade() {
     }
@@ -87,4 +92,11 @@ public class TipoEntidade extends Model<UUID> {
         this.podeResponder = podeResponder;
     }
 
+    public Set<TipoEntidade> getListEntidadeAvaliadora() {
+        return listEntidadeAvaliadora;
+    }
+
+    public void setListEntidadeAvaliadora(Set<TipoEntidade> listEntidadeAvaliadora) {
+        this.listEntidadeAvaliadora = listEntidadeAvaliadora;
+    }
 }

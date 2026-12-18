@@ -1,0 +1,36 @@
+<ui:component xmlns:ui="jakarta.faces.facelets" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core"
+              xmlns:cc="jakarta.faces.composite" xmlns:pt="jakarta.faces.passthrough">
+    <cc:interface>
+        <cc:attribute name="value" required="true" type="br.com.avalia.modelo.avaliacao.ItemResposta"/>
+    </cc:interface>
+    <cc:implementation>
+        <fieldset class="resposta-questao #{cc.attrs.value.vinculo.questao.alinhamento eq 1 ? 'vertical' : 'horizontal'}">
+            <legend>#{cc.attrs.value.vinculo.ordem}. #{cc.attrs.value.vinculo.questao.enunciado}
+                <h:outputText rendered="#{cc.attrs.value.vinculo.obrigatoria}" value="Obrigatória" styleClass="obrigatoria"/>
+            </legend>
+            <ui:fragment rendered="#{cc.attrs.value.vinculo.questao.tipo eq 'DESCRITIVA'}">
+                <h:inputTextarea id="texto" rows="4" value="#{cc.attrs.value.texto}" styleClass="form-control"
+                                 pt:aria-label="#{cc.attrs.value.vinculo.questao.enunciado}"
+                                 required="#{cc.attrs.value.vinculo.obrigatoria}" requiredMessage="Escreva sua resposta."/>
+                <h:message for="texto" styleClass="text-danger small"/>
+            </ui:fragment>
+            <ui:fragment rendered="#{cc.attrs.value.vinculo.questao.tipo eq 'UNICA_ESCOLHA' or cc.attrs.value.vinculo.questao.tipo eq 'ESCALAS'}">
+                <h:selectOneRadio id="escolha" value="#{cc.attrs.value.escolha}" converter="#{modelConverter}"
+                                  layout="pageDirection" styleClass="alternativas"
+                                  required="#{cc.attrs.value.vinculo.obrigatoria}" requiredMessage="Selecione uma opção.">
+                    <f:selectItems value="#{cc.attrs.value.opcoes}" var="opcao" itemValue="#{opcao}" itemLabel="#{opcao.texto}"/>
+                </h:selectOneRadio>
+                <h:message for="escolha" styleClass="text-danger small"/>
+            </ui:fragment>
+            <ui:fragment rendered="#{cc.attrs.value.vinculo.questao.tipo eq 'MULTIPLA_ESCOLHA'}">
+                <h:selectManyCheckbox id="escolhas" value="#{cc.attrs.value.escolhas}" converter="#{modelConverter}"
+                                      layout="pageDirection" styleClass="alternativas"
+                                      required="#{cc.attrs.value.vinculo.obrigatoria}" requiredMessage="Selecione ao menos uma opção.">
+                    <f:attribute name="collectionType" value="java.util.LinkedHashSet"/>
+                    <f:selectItems value="#{cc.attrs.value.opcoes}" var="opcao" itemValue="#{opcao}" itemLabel="#{opcao.texto}"/>
+                </h:selectManyCheckbox>
+                <h:message for="escolhas" styleClass="text-danger small"/>
+            </ui:fragment>
+        </fieldset>
+    </cc:implementation>
+</ui:component>

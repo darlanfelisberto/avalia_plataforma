@@ -70,6 +70,16 @@
             <url-pattern>/jakarta.faces.resource/*</url-pattern>
         </web-resource-collection>
     </security-constraint>
+    <security-constraint>
+        <web-resource-collection>
+            <web-resource-name>Cadastros de avaliação</web-resource-name>
+            <url-pattern>/tipo_entidade_permissao.xhtml</url-pattern>
+            <url-pattern>/instrumento_avaliativo.xhtml</url-pattern>
+            <url-pattern>/instrumento_avaliativo_cadastro.xhtml</url-pattern>
+            <url-pattern>/instrumento_avaliativo_visualizar.xhtml</url-pattern>
+        </web-resource-collection>
+        <auth-constraint><role-name>admin</role-name></auth-constraint>
+    </security-constraint>
     <error-page>
         <error-code>404</error-code>
         <location>/erro-404</location>

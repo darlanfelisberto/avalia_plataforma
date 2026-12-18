@@ -10,6 +10,9 @@ import java.util.List;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.UUID;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
 
 @RequestScoped
 public class InstrumentoCadastroDAO extends InjectEntityDAO<InstrumentoAvaliativo> {
@@ -24,12 +27,30 @@ public class InstrumentoCadastroDAO extends InjectEntityDAO<InstrumentoAvaliativ
         return entityManager.createQuery("from TipoEntidade where podeResponder=true order by nome", TipoEntidade.class).getResultList();
     }
 
+    public List<TipoEntidade> tiposAvaliados() {
+        return entityManager.createQuery("from TipoEntidade where podeSerAvaliada=true order by nome", TipoEntidade.class)
+                .getResultList();
+    }
+
+    public List<TipoEntidade> avaliadosDoInstrumento(UUID id) {
+        return entityManager.createQuery("""
+                select t from InstrumentoAvaliativo i join i.tiposEntidadeAvaliada t
+                where i.instrumentoAvaliativoId = :id
+                """, TipoEntidade.class).setParameter("id", id).getResultList();
+    }
+
     public List<ConjuntoOpcao> conjuntos() {
         return entityManager.createQuery("from ConjuntoOpcao order by nome", ConjuntoOpcao.class).getResultList();
     }
 
     @Transactional
     public InstrumentoAvaliativo gravar(InstrumentoAvaliativo dados, String codigoStatus, Integer pessoaId, List<UUID> tiposSelecionados) {
+        return gravar(dados, codigoStatus, pessoaId, tiposSelecionados, null);
+    }
+
+    @Transactional
+    public InstrumentoAvaliativo gravar(InstrumentoAvaliativo dados, String codigoStatus, Integer pessoaId,
+                                       List<UUID> tiposSelecionados, Set<TipoEntidade> avaliados) {
         exigirTexto(dados.getTitulo(), 200, "Título");
         exigirTexto(dados.getCicloReferencia(), 20, "Ciclo");
         exigirTexto(dados.getCriadoPor(), 60, "Responsável");
@@ -53,6 +74,14 @@ public class InstrumentoCadastroDAO extends InjectEntityDAO<InstrumentoAvaliativ
         destino.setCicloReferencia(dados.getCicloReferencia().strip()); destino.setCriadoPor(dados.getCriadoPor().strip());
         destino.setInicioAplicacao(dados.getInicioAplicacao()); destino.setFimAplicacao(dados.getFimAplicacao());
         destino.setConsolidadoEm(dados.getConsolidadoEm());
+        if (avaliados != null) {
+            var permitidos = tiposAvaliados();
+            if (!permitidos.containsAll(avaliados)) {
+                throw new IllegalArgumentException("Selecione apenas tipos que podem ser avaliados.");
+            }
+            destino.getTiposEntidadeAvaliada().retainAll(avaliados);
+            permitidos.stream().filter(avaliados::contains).forEach(destino.getTiposEntidadeAvaliada()::add);
+        }
         destino.getTiposRespondentes().removeIf(vinculo -> !idsSelecionados.contains(vinculo.getTipoEntidade().getId()));
         var idsExistentes = destino.getTiposRespondentes().stream().map(v -> v.getTipoEntidade().getId()).toList();
         for (var tipo : tiposValidos) {
@@ -113,6 +142,25 @@ public class InstrumentoCadastroDAO extends InjectEntityDAO<InstrumentoAvaliativ
     public List<OpcaoQuestao> opcoes(UUID questaoId) {
         return entityManager.createQuery("from OpcaoQuestao where questao.questaoId=:id order by ordem, opcaoQuestaoId", OpcaoQuestao.class)
                 .setParameter("id", questaoId).getResultList();
+    }
+
+    public Map<UUID, List<OpcaoQuestao>> opcoesPorQuestao(UUID instrumentoId, List<SessaoQuestao> questoes) {
+        Map<UUID, List<OpcaoQuestao>> porQuestao = new HashMap<>();
+        Map<UUID, List<OpcaoQuestao>> porConjunto = new HashMap<>();
+        for (var opcao : opcoesDoInstrumento(instrumentoId)) {
+            porConjunto.computeIfAbsent(opcao.getConjuntoOpcao().getId(), key -> new ArrayList<>()).add(opcao);
+            if (opcao.getQuestao() != null) {
+                porQuestao.computeIfAbsent(opcao.getQuestao().getId(), key -> new ArrayList<>()).add(opcao);
+            }
+        }
+        for (var vinculo : questoes) {
+            var questao = vinculo.getQuestao();
+            if ("ESCALAS".equals(questao.getTipo()) && questao.getConjuntoOpcao() != null) {
+                porQuestao.put(questao.getId(), porConjunto.getOrDefault(questao.getConjuntoOpcao().getId(), List.of()));
+            }
+            porQuestao.putIfAbsent(questao.getId(), List.of());
+        }
+        return porQuestao;
     }
 
     public List<OpcaoQuestao> opcoesDoInstrumento(UUID instrumentoId) {

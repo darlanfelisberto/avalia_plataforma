@@ -1,0 +1,31 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml" xmlns:ui="jakarta.faces.facelets"
+                xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core" xmlns:p="primefaces">
+    <ui:param name="tituloPagina" value="Quem avalia quem"/>
+    <ui:define name="styles">
+        <h:outputStylesheet name="styles/avaliacoes.css"/>
+    </ui:define>
+    <ui:define name="conteudo">
+        <div class="avaliacoes">
+            <h1>Quem avalia:</h1>
+            <h:form id="permissoesForm" styleClass="permissoes-form" >
+                <h:outputLabel for="respondente" value="Avaliado" styleClass="form-label fw-semibold"/>
+                <h:selectOneMenu id="respondente" value="#{tipoEntidadePermissaoBean.tipoEntidade}" converter="#{modelConverter}" styleClass="form-select" required="true">
+                    <f:selectItems value="#{tipoEntidadePermissaoBean.listAvaliaveis}" var="tipo" itemValue="#{tipo}" itemLabel="#{tipo.nome}"/>
+                    <p:ajax process="@this" update="destinos erroRespondente" />
+                </h:selectOneMenu>
+                <h:message id="erroRespondente" for="respondente" styleClass="text-danger"/>
+                <h:panelGroup id="destinos" layout="block" >
+                    <fieldset class="my-4">
+                        <legend class="fs-6 fw-semibold">Quem pode avaliar #{tipoEntidadePermissaoBean.tipoEntidade.nome}</legend>
+                        <h:selectManyCheckbox id="selecionados" value="#{tipoEntidadePermissaoBean.tipoEntidade.listEntidadeAvaliadora}" converter="#{modelConverter}" layout="pageDirection" styleClass="alternativas permissoes-lista">
+                            <f:selectItems value="#{tipoEntidadePermissaoBean.listRespondentes}" var="tipo" itemValue="#{tipo}" itemLabel="#{tipo.nome}"/>
+                        </h:selectManyCheckbox>
+                    </fieldset>
+                </h:panelGroup>
+                <h:commandButton id="salvar" value="Salvar permissões" actionListener="#{tipoEntidadePermissaoBean.salvar}" styleClass="btn btn-avalia">
+
+                </h:commandButton>
+            </h:form>
+        </div>
+    </ui:define>
+</ui:composition>

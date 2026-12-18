@@ -5,6 +5,7 @@ import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 import java.util.List;
+import java.util.Set;
 import javax.xml.parsers.DocumentBuilderFactory;
 import org.hibernate.Session;
 import org.hibernate.boot.MetadataSources;
@@ -40,10 +41,14 @@ public final class ValidarCadastroInstrumento {
                     invalido(() -> dao.gravar(dados, "RASCUNHO", null, List.of(UUID.randomUUID())));
                     var naoRespondente = session.createQuery("from TipoEntidade where podeResponder=false", TipoEntidade.class).getResultList().getFirst();
                     invalido(() -> dao.gravar(dados, "RASCUNHO", null, List.of(naoRespondente.getId())));
-                    var instrumento = dao.gravar(dados, "RASCUNHO", null, selecionados); id = instrumento.getId();
+                    var avaliaveis = dao.tiposAvaliados();
+                    var avaliados = Set.of(avaliaveis.get(0), avaliaveis.get(1));
+                    var instrumento = dao.gravar(dados, "RASCUNHO", null, selecionados, avaliados);
+                    id = instrumento.getId();
                     check(id!=null && dados.getId()==null, "ID deve ser atribuído só ao resultado persistido");
                     session.clear();
                     var salvo = dao.buscar(id);
+                    check(Set.copyOf(dao.avaliadosDoInstrumento(id)).equals(avaliados), "Tipos avaliados do instrumento");
                     check(salvo!=null && salvo.getStatus().getCodigo().equals("RASCUNHO"), "Gravação de instrumento");
                     check(salvo.getCriadoEm()!=null && salvo.getAtualizadoEm()!=null, "Auditoria gerada");
                     check(salvo.getTiposRespondentes().size()==2 && salvo.getTiposRespondentes().stream()
@@ -51,7 +56,10 @@ public final class ValidarCadastroInstrumento {
                     var vinculoMantidoId = salvo.getTiposRespondentes().stream()
                             .filter(v -> v.getTipoEntidade().getId().equals(tipos.get(1).getId())).findFirst().orElseThrow().getId();
                     session.detach(salvo); salvo.setTitulo("[TESTE ROLLBACK] Editado");
-                    dao.gravar(salvo, "ENCERRADO", null, List.of(tipos.get(1).getId(), tipos.get(2).getId(), tipos.get(2).getId())); session.clear();
+                    dao.gravar(salvo, "ENCERRADO", null, List.of(tipos.get(1).getId(), tipos.get(2).getId(), tipos.get(2).getId()),
+                            Set.of(avaliaveis.get(1)));
+                    session.clear();
+                    check(dao.avaliadosDoInstrumento(id).equals(List.of(avaliaveis.get(1))), "Remoção de tipo avaliado");
                     check(dao.buscar(id).getTitulo().endsWith("Editado"), "Atualização do instrumento");
                     var vinculos = dao.buscar(id).getTiposRespondentes();
                     check(vinculos.size()==2 && vinculos.stream().noneMatch(v -> v.getTipoEntidade().getId().equals(tipos.get(0).getId()))

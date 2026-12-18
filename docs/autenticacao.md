@@ -95,5 +95,6 @@ Com o servidor iniciado, o teste completo é:
 ```
 
 Ele cria um usuário temporário com senha aleatória, percorre o login e callback
-reais do Liberty, verifica os scripts e CSS do formulário, confere acesso à tabela e nome no topo e remove o usuário e
-suas sessões em finally. Não altera senhas das contas importadas.
+reais do Liberty, verifica os scripts e CSS do formulário, confere a lista de
+avaliações, o nome no topo e o bloqueio dos cadastros para usuários sem o grupo
+`admin`. Ao final, remove o usuário e suas sessões.

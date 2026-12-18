@@ -1,0 +1,38 @@
+.avaliacoes { max-width: 960px; margin: 0 auto; overflow-wrap: anywhere; }
+.avaliacoes h1 { margin: 0 0 22px; font-size: clamp(22px, 3vw, 28px); font-weight: 650; letter-spacing: -.6px; }
+.avaliacoes h2 { margin: 6px 0; font-size: 18px; font-weight: 600; line-height: 1.4; }
+.avaliacoes .btn-avalia { font-size: 14px; min-height: 44px; flex-shrink: 0; }
+.avaliacao-card, .avaliacoes-vazio, .permissoes-form {
+    background: #fff;
+    border: 1px solid var(--av-border);
+    border-radius: 12px;
+    padding: clamp(18px, 3vw, 28px);
+}
+.avaliacao-card { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 16px; }
+.avaliacao-card small, .avaliacao-privacidade { font-size: 13px; color: #276b50; font-weight: 600; }
+.avaliacao-descricao, .avaliacao-prazo { display: block; color: #526570; font-size: 14px; white-space: pre-line; }
+.avaliacao-prazo { margin-top: 16px; font-size: 13px; }
+.avaliacoes-vazio { text-align: center; padding-block: 54px; }
+.avaliacoes-vazio p { margin: 16px 0 0; color: #526570; }
+.avaliacao-voltar { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 20px; color: #276b50; font-size: 14px; }
+.avaliacao-voltar .app-icon { width: 16px; }
+.avaliacao-privacidade { margin: 12px 0 24px; }
+.resposta-questao { padding: 22px 0; border-bottom: 1px solid var(--av-border); }
+.resposta-questao:last-child { border: 0; }
+.resposta-questao legend { float: none; width: auto; font-size: 16px; line-height: 1.6; font-weight: 500; white-space: pre-line; }
+.resposta-questao .obrigatoria { display: inline-block; color: #99412f; font-size: 12px; margin-left: 6px; }
+.resposta-questao textarea { background: #fff; }
+.alternativas { display: block; font-size: 15px; }
+.alternativas tbody { display: flex; flex-direction: column; gap: 8px; }
+.horizontal .alternativas tbody { flex-direction: row; flex-wrap: wrap; }
+.alternativas tr { display: block; max-width: 100%; }
+.alternativas td { display: flex; align-items: center; gap: 10px; padding: 0 14px; border: 1px solid #dce7df; border-radius: 8px; }
+.alternativas td:has(:checked) { background: #eef8f3; border-color: #509276; color: #225c45; }
+.alternativas input { flex-shrink: 0; height: 16px; width: 16px; accent-color: #276b50; cursor: pointer; }
+.alternativas label { flex: 1; padding: 10px 0; cursor: pointer; white-space: pre-line; }
+.permissoes-form .form-select { background-color: #fff; max-width: 420px; }
+.permissoes-lista tbody { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); }
+@media (max-width: 575px) {
+    .avaliacao-card { flex-direction: column; align-items: stretch; gap: 16px; }
+    .avaliacoes .btn-avalia { width: 100%; }
+}
