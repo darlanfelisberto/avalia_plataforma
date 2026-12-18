@@ -57,10 +57,8 @@ public class AvaliacaoDAO extends InjectEntityDAO<RespostaInstrumento> {
                         and not exists (
                             select 1 from InstrumentoTipoEntidadeAvaliada a
                             where a.instrumentoAvaliativo = i and (
-                                a.tipoEntidadeAlvo.podeSerAvaliada = false or not exists (
-                                    select 1 from TipoEntidadePermissao regra
-                                    where regra.tipoRespondente = t and regra.tipoAvaliado = a.tipoEntidadeAlvo
-                                )
+                                a.tipoEntidadeAlvo.podeSerAvaliada = false
+                                or t not member of a.tipoEntidadeAlvo.listEntidadeAvaliadora
                             )
                         )
                   )

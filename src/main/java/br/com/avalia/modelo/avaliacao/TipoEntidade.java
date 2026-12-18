@@ -4,6 +4,7 @@ import br.com.avalia.modelo.Model;
 import jakarta.persistence.*;
 
 import java.io.Serial;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 import org.hibernate.annotations.DynamicInsert;
@@ -35,14 +36,14 @@ public class TipoEntidade extends Model<UUID> {
     @Column(name = "pode_responder", nullable = false)
     private Boolean podeResponder;
 
-    @ManyToMany(cascade = CascadeType.ALL)
+    @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
             name = "tipo_entidade_avaliadora",
             schema = "avaliacao",
             joinColumns = { @JoinColumn(name = "tipo_entidade_id") },
             inverseJoinColumns = { @JoinColumn(name = "tipo_entidade_avaliadora_id") }
     )
-    private Set<TipoEntidade> listEntidadeAvaliadora;
+    private Set<TipoEntidade> listEntidadeAvaliadora = new LinkedHashSet<>();
 
     public TipoEntidade() {
     }
@@ -97,6 +98,6 @@ public class TipoEntidade extends Model<UUID> {
     }
 
     public void setListEntidadeAvaliadora(Set<TipoEntidade> listEntidadeAvaliadora) {
-        this.listEntidadeAvaliadora = listEntidadeAvaliadora;
+        this.listEntidadeAvaliadora = listEntidadeAvaliadora == null ? new LinkedHashSet<>() : listEntidadeAvaliadora;
     }
 }

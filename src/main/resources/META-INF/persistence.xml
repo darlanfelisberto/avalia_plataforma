@@ -37,10 +37,8 @@
         <class>br.com.avalia.modelo.avaliacao.RespostaQuestao</class>
         <class>br.com.avalia.modelo.avaliacao.SessaoQuestao</class>
         <class>br.com.avalia.modelo.avaliacao.TipoEntidade</class>
-        <class>br.com.avalia.modelo.avaliacao.TipoEntidadePermissao</class>
-        <exclude-unlisted-classes>true</exclude-unlisted-classes>
         <properties>
-<!--            <property name="hibernate.enable_lazy_load_no_trans" value="true"/>-->
+            <property name="hibernate.enable_lazy_load_no_trans" value="true"/>
             <property name="hibernate.hbm2ddl.auto" value="update"/>
             <property name="hibernate.show_sql" value="true"/>
             <property name="hibernate.format_sql" value="true"/>

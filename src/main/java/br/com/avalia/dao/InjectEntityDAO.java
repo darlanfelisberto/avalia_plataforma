@@ -33,7 +33,7 @@ public abstract class InjectEntityDAO<T extends Model<?>> {
     /** Mescla o estado da entidade e retorna a instância gerenciada pelo contexto. */
     @Transactional
     public T atualizar(T entidade) {
-        exigirIdentificador(entidade);
+//        exigirIdentificador(entidade);
         return entityManager.merge(entidade);
     }
 

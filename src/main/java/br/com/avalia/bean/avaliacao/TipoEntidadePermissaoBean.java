@@ -7,6 +7,7 @@ import jakarta.annotation.PostConstruct;
 import jakarta.faces.view.ViewScoped;
 import jakarta.inject.Inject;
 import jakarta.inject.Named;
+import org.omnifaces.util.Messages;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -38,8 +39,13 @@ public class TipoEntidadePermissaoBean implements Serializable {
         }
     }
 
-    public void salvar(){
-        this.tipoEntidadeDAO.salvar(this.tipoEntidade);
+    public void salvar() {
+        try {
+            tipoEntidadeDAO.atualizarAvaliadores(tipoEntidade);
+            Messages.addGlobalInfo("Permissões salvas.");
+        } catch (IllegalArgumentException e) {
+            Messages.addGlobalWarn(e.getMessage());
+        }
     }
 
     public InstrumentoCadastroDAO getCadastro() {

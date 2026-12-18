@@ -1,4 +1,5 @@
 <ui:composition template="/WEB-INF/templates/layout.xhtml" xmlns:ui="jakarta.faces.facelets"
+                xmlns:o="omnifaces"
                 xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core" xmlns:p="primefaces">
     <ui:param name="tituloPagina" value="Quem avalia quem"/>
     <ui:define name="styles">
@@ -17,14 +18,14 @@
                 <h:panelGroup id="destinos" layout="block" >
                     <fieldset class="my-4">
                         <legend class="fs-6 fw-semibold">Quem pode avaliar #{tipoEntidadePermissaoBean.tipoEntidade.nome}</legend>
-                        <h:selectManyCheckbox id="selecionados" value="#{tipoEntidadePermissaoBean.tipoEntidade.listEntidadeAvaliadora}" converter="#{modelConverter}" layout="pageDirection" styleClass="alternativas permissoes-lista">
+                        <h:selectManyCheckbox id="selecionados" value="#{tipoEntidadePermissaoBean.tipoEntidade.listEntidadeAvaliadora}" layout="pageDirection" styleClass="alternativas permissoes-lista">
                             <f:selectItems value="#{tipoEntidadePermissaoBean.listRespondentes}" var="tipo" itemValue="#{tipo}" itemLabel="#{tipo.nome}"/>
+                            <o:converter converterId="omnifaces.ListConverter" list="#{tipoEntidadePermissaoBean.listRespondentes}" />
+                            <f:attribute name="collectionType" value="java.util.LinkedHashSet"/>
                         </h:selectManyCheckbox>
                     </fieldset>
                 </h:panelGroup>
-                <h:commandButton id="salvar" value="Salvar permissões" actionListener="#{tipoEntidadePermissaoBean.salvar}" styleClass="btn btn-avalia">
-
-                </h:commandButton>
+                <h:commandButton id="salvar" value="Salvar permissões" action="#{tipoEntidadePermissaoBean.salvar}" styleClass="btn btn-avalia"/>
             </h:form>
         </div>
     </ui:define>
