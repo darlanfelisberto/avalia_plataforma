@@ -21,7 +21,7 @@ public class RespondenteDAO {
         var principal = request.getUserPrincipal();
         if (principal == null) return null;
 
-        // O provedor usa preferred_username. Apenas o CPF da conta vincula a pessoa acadêmica.
+        // O provedor usa preferred_username para identificar a conta.
         var contas = entityManager.createNativeQuery("""
                 select u.auth_user_id from auth.auth_user u
                 where u.username = :login and u.inativo = false
@@ -38,6 +38,10 @@ public class RespondenteDAO {
                     select p.id_pessoa from auth.pessoas a
                     join academico.pessoa p on p.cpf_cnpj = regexp_replace(a.cpf, '[^0-9]', '', 'g')
                     where a.auth_user_id = :usuario and length(p.cpf_cnpj) = 11
+                    union all
+                    select v.id_pessoa from avaliacao.usuario_academico v
+                    where v.auth_user_id = :usuario
+                      and not exists (select 1 from auth.pessoas a where a.auth_user_id = v.auth_user_id)
                 ), servidores as (
                     select case
                         when upper(c.denominacao) like 'PROF%' or upper(s.situacao) like 'PROFESSOR%'

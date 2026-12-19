@@ -3,20 +3,16 @@
 A primeira tela do cadastro é `src/main/webapp/instrumento_avaliativo.xhtml`.
 Ela usa o template Bootstrap e um `p:dataTable` do PrimeFaces 16.0.2.
 
-O campo **Quem pode responder** usa um `p:selectManyMenu` com caixas de seleção e
-filtro. É obrigatório selecionar pelo menos um tipo habilitado para responder.
-A edição carrega e atualiza os vínculos na tabela
-`avaliacao.instrumento_tipo_entidade_respondente`.
-A migração `scripts/sql/006-instrumento-tipos-respondentes.sql` reaproveita
-seleções anteriores elegíveis nos instrumentos que ainda não têm respondentes.
-
-Em **Quem avalia quem**, o administrador seleciona um tipo de respondente e salva
-os tipos que ele pode avaliar. Se o instrumento tiver destinos em **Quem será
-avaliado**, o mesmo perfil de respondente deve ter permissão para todos eles.
-Instrumentos sem destino usam somente os tipos de respondente selecionados.
+O campo **Quem será avaliado** exige pelo menos um tipo de entidade.
+Em **Quem avalia quem**, o administrador escolhe o tipo avaliado e marca os
+tipos que podem avaliá-lo. Para responder ao instrumento, um mesmo perfil
+do usuário deve constar em `TipoEntidade.listEntidadeAvaliadora` de todos
+os tipos avaliados. Instrumentos sem tipos avaliados ficam indisponíveis.
 
 Em **Avaliações**, a conta autenticada é vinculada ao cadastro acadêmico pelo
-CPF. Os vínculos acadêmicos determinam os perfis de docente, servidor, aluno
+CPF. Para contas sem registro em `auth.pessoas`, a migração
+`scripts/sql/008-vinculo-usuario-academico.sql` permite o vínculo direto pelo
+identificador acadêmico. Os vínculos acadêmicos determinam os perfis de docente, servidor, aluno
 e egresso. A comunidade externa usa a permissão `EXTERNO` no provedor.
 O instrumento precisa estar em aplicação, dentro do prazo, sem consolidação
 e com questões que possam ser respondidas.

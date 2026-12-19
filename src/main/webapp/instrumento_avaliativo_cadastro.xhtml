@@ -13,22 +13,10 @@
       <div class="col-12 col-md-6"><h:outputLabel for="ciclo" value="Ciclo de referência *" styleClass="form-label"/><h:inputText id="ciclo" value="#{instrumentoAvaliativoCadastroBean.instrumento.cicloReferencia}" styleClass="form-control" required="true" label="ciclo" maxlength="20"/></div>
       <div class="col-12"><h:outputLabel for="descricao" value="Descrição" styleClass="form-label"/><h:inputTextarea id="descricao" value="#{instrumentoAvaliativoCadastroBean.instrumento.descricao}" styleClass="form-control" rows="3" required="false" label="descricao"/></div>
       <div class="col-12"><h:outputLabel for="status" value="Status *" styleClass="form-label"/><h:selectOneMenu id="status" value="#{instrumentoAvaliativoCadastroBean.codigoStatus}" styleClass="form-select" required="true" label="status"><f:selectItem itemLabel="Selecione" itemValue="#{null}" noSelectionOption="true"/><f:selectItems value="#{instrumentoAvaliativoCadastroBean.statusDisponiveis}" var="opcao" itemLabel="#{opcao.descricao}" itemValue="#{opcao.codigo}"/></h:selectOneMenu></div>
-      <div class="col-12 col-md-6">
-       <p:outputLabel for="tipoEntidade" value="Quem pode responder" styleClass="form-label"/>
-       <p:selectManyMenu id="tipoEntidade" value="#{instrumentoAvaliativoCadastroBean.tiposRespondentes}"
-                         converter="#{modelConverter}" styleClass="w-100" showCheckbox="true"
-                         filter="true" filterMatchMode="contains" scrollHeight="160"
-                         required="true" requiredMessage="Selecione ao menos um tipo de respondente."
-                         label="Quem pode responder">
-        <f:attribute name="collectionType" value="java.util.LinkedHashSet"/>
-        <f:selectItems value="#{instrumentoAvaliativoCadastroBean.tipos}" var="opcao"
-                       itemLabel="#{opcao.nome}" itemValue="#{opcao}"/>
-       </p:selectManyMenu>
-       <h:message for="tipoEntidade" styleClass="text-danger small"/>
-      </div>
-      <div class="col-12 col-md-6">
-       <h:outputLabel for="avaliados" value="Quem será avaliado" styleClass="form-label"/>
+      <div class="col-12">
+       <p:outputLabel for="avaliados" value="Quem será avaliado" styleClass="form-label"/>
        <p:selectManyMenu id="avaliados" value="#{instrumentoAvaliativoCadastroBean.avaliados}"
+                         required="true" requiredMessage="Selecione ao menos um tipo de entidade avaliada."
                          converter="#{modelConverter}" styleClass="w-100" showCheckbox="true"
                          filter="true" filterMatchMode="contains" scrollHeight="160">
         <f:attribute name="collectionType" value="java.util.LinkedHashSet"/>

@@ -8,7 +8,6 @@ import jakarta.transaction.Transactional;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.UUID;
 import java.util.HashMap;
 import java.util.Map;
@@ -19,12 +18,8 @@ public class InstrumentoCadastroDAO extends InjectEntityDAO<InstrumentoAvaliativ
     public InstrumentoCadastroDAO() { super(InstrumentoAvaliativo.class); }
 
     public InstrumentoAvaliativo buscar(UUID id) {
-        return entityManager.createQuery("select distinct i from InstrumentoAvaliativo i join fetch i.status left join fetch i.pessoa left join fetch i.tiposRespondentes t left join fetch t.tipoEntidade where i.instrumentoAvaliativoId=:id", InstrumentoAvaliativo.class)
+        return entityManager.createQuery("select i from InstrumentoAvaliativo i join fetch i.status left join fetch i.pessoa where i.instrumentoAvaliativoId=:id", InstrumentoAvaliativo.class)
                 .setParameter("id", id).getResultStream().findFirst().orElse(null);
-    }
-
-    public List<TipoEntidade> tiposRespondentes() {
-        return entityManager.createQuery("from TipoEntidade where podeResponder=true order by nome", TipoEntidade.class).getResultList();
     }
 
     public List<TipoEntidade> tiposAvaliados() {
@@ -44,25 +39,19 @@ public class InstrumentoCadastroDAO extends InjectEntityDAO<InstrumentoAvaliativ
     }
 
     @Transactional
-    public InstrumentoAvaliativo gravar(InstrumentoAvaliativo dados, String codigoStatus, Integer pessoaId, List<UUID> tiposSelecionados) {
-        return gravar(dados, codigoStatus, pessoaId, tiposSelecionados, null);
-    }
-
-    @Transactional
     public InstrumentoAvaliativo gravar(InstrumentoAvaliativo dados, String codigoStatus, Integer pessoaId,
-                                       List<UUID> tiposSelecionados, Set<TipoEntidade> avaliados) {
+                                       Set<TipoEntidade> avaliados) {
         exigirTexto(dados.getTitulo(), 200, "Título");
         exigirTexto(dados.getCicloReferencia(), 20, "Ciclo");
         exigirTexto(dados.getCriadoPor(), 60, "Responsável");
         if (dados.getInicioAplicacao()==null || dados.getFimAplicacao()==null || !dados.getFimAplicacao().isAfter(dados.getInicioAplicacao()))
             throw new IllegalArgumentException("O fim da aplicação deve ser posterior ao início.");
-        if (tiposSelecionados==null || tiposSelecionados.isEmpty()) throw new IllegalArgumentException("Selecione ao menos um tipo de respondente.");
-        var idsSelecionados = new LinkedHashSet<>(tiposSelecionados);
-        var tiposValidos = new ArrayList<TipoEntidade>();
-        for (UUID tipoId : idsSelecionados) {
-            var tipo = tipoId==null ? null : entityManager.find(TipoEntidade.class, tipoId);
-            if (tipo==null || !Boolean.TRUE.equals(tipo.getPodeResponder())) throw new IllegalArgumentException("Selecione apenas tipos de entidade que podem responder ao instrumento.");
-            tiposValidos.add(tipo);
+        if (avaliados == null || avaliados.isEmpty()) {
+            throw new IllegalArgumentException("Selecione ao menos um tipo de entidade avaliada.");
+        }
+        var permitidos = tiposAvaliados();
+        if (!permitidos.containsAll(avaliados)) {
+            throw new IllegalArgumentException("Selecione apenas tipos que podem ser avaliados.");
         }
         var status = entityManager.createQuery("from Status where codigo=:codigo", Status.class).setParameter("codigo", codigoStatus)
                 .getResultStream().findFirst().orElseThrow(() -> new IllegalArgumentException("Selecione um status válido."));
@@ -74,24 +63,8 @@ public class InstrumentoCadastroDAO extends InjectEntityDAO<InstrumentoAvaliativ
         destino.setCicloReferencia(dados.getCicloReferencia().strip()); destino.setCriadoPor(dados.getCriadoPor().strip());
         destino.setInicioAplicacao(dados.getInicioAplicacao()); destino.setFimAplicacao(dados.getFimAplicacao());
         destino.setConsolidadoEm(dados.getConsolidadoEm());
-        if (avaliados != null) {
-            var permitidos = tiposAvaliados();
-            if (!permitidos.containsAll(avaliados)) {
-                throw new IllegalArgumentException("Selecione apenas tipos que podem ser avaliados.");
-            }
-            destino.getTiposEntidadeAvaliada().retainAll(avaliados);
-            permitidos.stream().filter(avaliados::contains).forEach(destino.getTiposEntidadeAvaliada()::add);
-        }
-        destino.getTiposRespondentes().removeIf(vinculo -> !idsSelecionados.contains(vinculo.getTipoEntidade().getId()));
-        var idsExistentes = destino.getTiposRespondentes().stream().map(v -> v.getTipoEntidade().getId()).toList();
-        for (var tipo : tiposValidos) {
-            if (!idsExistentes.contains(tipo.getId())) {
-                var vinculo = new InstrumentoTipoEntidadeRespondente();
-                vinculo.setInstrumentoAvaliativo(destino);
-                vinculo.setTipoEntidade(tipo);
-                destino.getTiposRespondentes().add(vinculo);
-            }
-        }
+        destino.getTiposEntidadeAvaliada().retainAll(avaliados);
+        permitidos.stream().filter(avaliados::contains).forEach(destino.getTiposEntidadeAvaliada()::add);
         destino.setStatus(status); destino.setPessoa(pessoa);
         destino.setAnonimo(Boolean.TRUE.equals(dados.getAnonimo())); destino.setPermiteEdicao(Boolean.TRUE.equals(dados.getPermiteEdicao()));
         destino.setAtualizadoEm(OffsetDateTime.now());

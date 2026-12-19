@@ -28,7 +28,6 @@
         <class>br.com.avalia.modelo.avaliacao.Status</class>
         <class>br.com.avalia.modelo.avaliacao.InstrumentoSessao</class>
         <class>br.com.avalia.modelo.avaliacao.InstrumentoTipoEntidadeAvaliada</class>
-        <class>br.com.avalia.modelo.avaliacao.InstrumentoTipoEntidadeRespondente</class>
         <class>br.com.avalia.modelo.avaliacao.OpcaoQuestao</class>
         <class>br.com.avalia.modelo.avaliacao.Participacao</class>
         <class>br.com.avalia.modelo.avaliacao.Questao</class>
@@ -41,7 +40,7 @@
             <property name="hibernate.enable_lazy_load_no_trans" value="true"/>
             <property name="hibernate.hbm2ddl.auto" value="update"/>
             <property name="hibernate.show_sql" value="true"/>
-            <property name="hibernate.format_sql" value="true"/>
+            <property name="hibernate.format_sql" value="false"/>
             <property name="hibernate.transaction.jta.platform"
                       value="org.hibernate.engine.transaction.jta.platform.internal.WebSphereLibertyJtaPlatform"/>
         </properties>

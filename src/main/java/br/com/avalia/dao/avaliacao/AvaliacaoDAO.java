@@ -33,7 +33,7 @@ public class AvaliacaoDAO extends InjectEntityDAO<RespostaInstrumento> {
         return consultar(respondentes.atual(), id).stream().findFirst().orElse(null);
     }
 
-    private List<Avaliacao> consultar(RespondenteDAO.Respondente usuario, UUID id) {
+    List<Avaliacao> consultar(RespondenteDAO.Respondente usuario, UUID id) {
         if (usuario == null || usuario.tipos().isEmpty()) return List.of();
         String consulta = """
                 select i, p from InstrumentoAvaliativo i
@@ -41,19 +41,10 @@ public class AvaliacaoDAO extends InjectEntityDAO<RespostaInstrumento> {
                 where i.status.codigo = 'EM_APLICACAO' and i.consolidadoEm is null
                   and i.inicioAplicacao <= :agora and :agora < i.fimAplicacao
                   and (p is null or (i.permiteEdicao = true and i.anonimo = false and p.respostaInstrumento is not null))
-                  and exists (select 1 from SessaoQuestao sq where sq.instrumentoSessao.instrumentoAvaliativo = i)
-                  and not exists (
-                      select 1 from SessaoQuestao sq join sq.questao q
-                      where sq.instrumentoSessao.instrumentoAvaliativo = i
-                        and q.tipo <> 'DESCRITIVA' and not exists (
-                            select 1 from OpcaoQuestao o
-                            where (q.tipo = 'ESCALAS' and o.conjuntoOpcao = q.conjuntoOpcao)
-                               or (q.tipo in ('UNICA_ESCOLHA', 'MULTIPLA_ESCOLHA') and o.questao = q)
-                        )
-                  )
+                  and i.tiposEntidadeAvaliada is not empty
                   and exists (
-                      select 1 from InstrumentoTipoEntidadeRespondente r join r.tipoEntidade t
-                      where r.instrumentoAvaliativo = i and t.podeResponder = true and t.codigo in :tipos
+                      select 1 from TipoEntidade t
+                      where t.podeResponder = true and t.codigo in :tipos
                         and not exists (
                             select 1 from InstrumentoTipoEntidadeAvaliada a
                             where a.instrumentoAvaliativo = i and (

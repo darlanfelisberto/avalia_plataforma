@@ -75,9 +75,6 @@ public class InstrumentoAvaliativo extends Model<UUID> {
     )
     private Set<TipoEntidade> tiposEntidadeAvaliada = new LinkedHashSet<>();
 
-    @OneToMany(mappedBy = "instrumentoAvaliativo", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<InstrumentoTipoEntidadeRespondente> tiposRespondentes = new ArrayList<>();
-
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_pessoa", referencedColumnName = "id_pessoa", foreignKey = @ForeignKey(name = "fk_instrumento_avaliativo_criado_por_pessoa"))
     private Pessoa pessoa;
@@ -200,10 +197,6 @@ public class InstrumentoAvaliativo extends Model<UUID> {
 
     public void setTiposEntidadeAvaliada(Set<TipoEntidade> tiposEntidadeAvaliada) {
         this.tiposEntidadeAvaliada = tiposEntidadeAvaliada;
-    }
-
-    public List<InstrumentoTipoEntidadeRespondente> getTiposRespondentes() {
-        return tiposRespondentes;
     }
 
     public Pessoa getPessoa() {

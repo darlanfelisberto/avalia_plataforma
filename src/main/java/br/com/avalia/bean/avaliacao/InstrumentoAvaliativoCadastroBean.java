@@ -44,8 +44,6 @@ public class InstrumentoAvaliativoCadastroBean implements Serializable {
     private LocalDateTime fim;
     private LocalDateTime consolidado;
     private List<Status> statusDisponiveis;
-    private List<TipoEntidade> tipos;
-    private Set<TipoEntidade> tiposRespondentes;
     private List<TipoEntidade> tiposAvaliaveis;
     private Set<TipoEntidade> avaliados;
     private List<ConjuntoOpcao> conjuntos;
@@ -65,10 +63,10 @@ public class InstrumentoAvaliativoCadastroBean implements Serializable {
         instrumento = new InstrumentoAvaliativo();
         tiposAvaliaveis = dao.tiposAvaliados();
         avaliados = new LinkedHashSet<>();
-        tiposRespondentes = new LinkedHashSet<>();
         instrumento.setAnonimo(true); instrumento.setPermiteEdicao(true);
         codigoStatus = "RASCUNHO";
-        statusDisponiveis = statusDAO.listarTodos(); tipos = dao.tiposRespondentes(); conjuntos = dao.conjuntos();
+        statusDisponiveis = statusDAO.listarTodos();
+        conjuntos = dao.conjuntos();
         sessoes = List.of(); questoesPorSessao = new LinkedHashMap<>(); questoes = List.of(); novaSessao(); novaQuestao();
     }
 
@@ -82,8 +80,6 @@ public class InstrumentoAvaliativoCadastroBean implements Serializable {
         }
         instrumento = encontrado; instrumentoSalvoId = encontrado.getId();
         avaliados = new LinkedHashSet<>(dao.avaliadosDoInstrumento(id));
-        tiposRespondentes = new LinkedHashSet<>();
-        encontrado.getTiposRespondentes().forEach(vinculo -> tiposRespondentes.add(vinculo.getTipoEntidade()));
         codigoStatus = encontrado.getStatus().getCodigo();
         pessoaId = encontrado.getPessoa()==null ? null : encontrado.getPessoa().getId();
         inicio = local(encontrado.getInicioAplicacao()); fim = local(encontrado.getFimAplicacao());
@@ -97,8 +93,7 @@ public class InstrumentoAvaliativoCadastroBean implements Serializable {
         executar(() -> {
             instrumento.setInicioAplicacao(offset(inicio)); instrumento.setFimAplicacao(offset(fim));
             instrumento.setConsolidadoEm(offset(consolidado));
-            var idsRespondentes = tiposRespondentes.stream().map(TipoEntidade::getId).toList();
-            var salvo = dao.gravar(instrumento, codigoStatus, pessoaId, idsRespondentes, avaliados);
+            var salvo = dao.gravar(instrumento, codigoStatus, pessoaId, avaliados);
             instrumento = salvo; instrumentoSalvoId = salvo.getId(); id = salvo.getId();
             mensagem(FacesMessage.SEVERITY_INFO, "Instrumento salvo. A aba Sessões e questões está disponível.");
         });
@@ -238,15 +233,10 @@ public class InstrumentoAvaliativoCadastroBean implements Serializable {
     public void setConsolidado(LocalDateTime valor) { consolidado=valor; }
     public List<Status> getStatusDisponiveis() { return statusDisponiveis; }
     public List<TipoQuestao> getTiposQuestao() { return tiposQuestao; }
-    public List<TipoEntidade> getTipos() { return tipos; }
-    public Set<TipoEntidade> getTiposRespondentes() { return tiposRespondentes; }
     public List<TipoEntidade> getTiposAvaliaveis() { return tiposAvaliaveis; }
     public Set<TipoEntidade> getAvaliados() { return avaliados; }
     public void setAvaliados(Set<TipoEntidade> avaliados) {
         this.avaliados = avaliados == null ? new LinkedHashSet<>() : avaliados;
-    }
-    public void setTiposRespondentes(Set<TipoEntidade> valor) {
-        tiposRespondentes = valor == null ? new LinkedHashSet<>() : new LinkedHashSet<>(valor);
     }
     public List<ConjuntoOpcao> getConjuntos() { return conjuntos; }
     public List<InstrumentoSessao> getSessoes() { return sessoes; }
