@@ -36,8 +36,8 @@ public class MvPessoaTiposEntidade extends Model<MvPessoaTiposEntidade.Chave> {
     @Column(name = "tipo_entidade_id", nullable = false)
     private UUID tipoEntidadeId;
 
-    @Column(name = "cpf_cnpj", length = 14)
-    private String cpfCnpj;
+    @Column(name = "auth_user_id")
+    private UUID authUserId;
 
     @Column(name = "codigo", length = 30)
     private String codigo;
@@ -63,8 +63,8 @@ public class MvPessoaTiposEntidade extends Model<MvPessoaTiposEntidade.Chave> {
         return tipoEntidadeId;
     }
 
-    public String getCpfCnpj() {
-        return cpfCnpj;
+    public UUID getAuthUserId() {
+        return authUserId;
     }
 
     public String getCodigo() {

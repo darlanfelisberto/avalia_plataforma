@@ -73,7 +73,7 @@ public class InstrumentoAvaliativo extends Model<UUID> {
             joinColumns = { @JoinColumn(name = "instrumento_avaliativo_id") },
             inverseJoinColumns = { @JoinColumn(name = "tipo_entidade_id") }
     )
-    private Set<TipoEntidade> tiposEntidadeAvaliada = new LinkedHashSet<>();
+    private Set<TipoEntidade> listTiposEntidadeAvaliada = new LinkedHashSet<>();
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_pessoa", referencedColumnName = "id_pessoa", foreignKey = @ForeignKey(name = "fk_instrumento_avaliativo_criado_por_pessoa"))
@@ -192,11 +192,11 @@ public class InstrumentoAvaliativo extends Model<UUID> {
     }
 
     public Set<TipoEntidade> getTiposEntidadeAvaliada() {
-        return tiposEntidadeAvaliada;
+        return this.listTiposEntidadeAvaliada;
     }
 
     public void setTiposEntidadeAvaliada(Set<TipoEntidade> tiposEntidadeAvaliada) {
-        this.tiposEntidadeAvaliada = tiposEntidadeAvaliada;
+        this.listTiposEntidadeAvaliada = tiposEntidadeAvaliada;
     }
 
     public PessoaSig getPessoa() {

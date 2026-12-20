@@ -47,7 +47,7 @@ public final class ValidarCadastroInstrumento {
                     invalido(() -> dao.gravar(dados, "RASCUNHO", null, Set.of()));
                     invalido(() -> dao.gravar(dados, "RASCUNHO", null, Set.of(new TipoEntidade())));
                     var avaliaveis = dao.tiposAvaliados();
-                    validarPermissoes(session, dao, avaliaveis);
+                    validarPermissoes(session, dao);
                     var avaliados = Set.of(avaliaveis.get(0), avaliaveis.get(1));
                     var instrumento = dao.gravar(dados, "RASCUNHO", null, avaliados);
                     id = instrumento.getId();
@@ -124,27 +124,40 @@ public final class ValidarCadastroInstrumento {
         } finally { StandardServiceRegistryBuilder.destroy(registry); }
     }
 
-    private static void validarPermissoes(Session session, InstrumentoCadastroDAO cadastro, List<TipoEntidade> tipos) {
-        var avaliador = new TipoEntidade();
-        avaliador.setCodigo("TESTE_" + UUID.randomUUID().toString().substring(0, 12));
-        avaliador.setNome("Avaliador temporário");
-        avaliador.setPodeResponder(true);
-        avaliador.setPodeSerAvaliada(false);
-        session.persist(avaliador);
-        var usuario = new RespondenteDAO.Respondente(UUID.randomUUID(), List.of(avaliador.getCodigo()));
+    private static void validarPermissoes(Session session, InstrumentoCadastroDAO cadastro) {
+        var perfil = session.createQuery("""
+                select mv from MvPessoaTiposEntidade mv join fetch mv.tipoEntidade t
+                where mv.authUserId is not null and t.podeResponder = true
+                """, MvPessoaTiposEntidade.class).setMaxResults(1).getSingleResult();
+        var usuario = session.find(br.com.feliva.auth.models.AuthUser.class, perfil.getAuthUserId());
+        var avaliador = perfil.getTipoEntidade();
         var consulta = new AvaliacaoDAOTeste(session);
         var dados = novo();
         dados.setInicioAplicacao(OffsetDateTime.now().minusHours(1));
-        var id = cadastro.gravar(dados, "PUBLICADO", null, Set.of(tipos.get(0), tipos.get(1))).getId();
-        tipos.get(0).getListEntidadeAvaliadora().add(avaliador);
+        var primeiro = alvoTemporario(session);
+        var segundo = alvoTemporario(session);
+        var id = cadastro.gravar(dados, "PUBLICADO", null, Set.of(primeiro, segundo)).getId();
+        java.util.function.LongSupplier ocorrencias = () -> consulta.listDisponiveis(usuario).stream()
+                .filter(a -> id.equals(a.instrumento().getId())).count();
+        primeiro.getListEntidadeAvaliadora().add(avaliador);
         session.flush();
-        check(consulta.consultar(usuario, id).isEmpty(), "Permissão parcial deve bloquear o instrumento");
-        tipos.get(1).getListEntidadeAvaliadora().add(avaliador);
+        check(ocorrencias.getAsLong() == 0, "Permissão parcial deve bloquear o instrumento");
+        segundo.getListEntidadeAvaliadora().add(avaliador);
         session.flush();
-        check(consulta.consultar(usuario, id).size() == 1, "Permissões dos tipos avaliados devem liberar o instrumento");
-        tipos.get(0).getListEntidadeAvaliadora().remove(avaliador);
+        check(ocorrencias.getAsLong() == 1, "Permissões completas devem liberar o instrumento uma única vez");
+        primeiro.getListEntidadeAvaliadora().remove(avaliador);
         session.flush();
-        check(consulta.consultar(usuario, id).isEmpty(), "Revogação deve bloquear o instrumento");
+        check(ocorrencias.getAsLong() == 0, "Revogação deve bloquear o instrumento");
+    }
+
+    private static TipoEntidade alvoTemporario(Session session) {
+        var alvo = new TipoEntidade();
+        alvo.setCodigo("TESTE_" + UUID.randomUUID().toString().substring(0, 12));
+        alvo.setNome(alvo.getCodigo());
+        alvo.setPodeResponder(false);
+        alvo.setPodeSerAvaliada(true);
+        session.persist(alvo);
+        return alvo;
     }
 
     private static final class AvaliacaoDAOTeste extends AvaliacaoDAO {

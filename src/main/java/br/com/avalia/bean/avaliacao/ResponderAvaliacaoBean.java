@@ -30,7 +30,7 @@ public class ResponderAvaliacaoBean implements Serializable {
     private Map<InstrumentoSessao, List<ItemResposta>> porSessao;
 
     public String carregar() {
-        avaliacao = dao.abrir(id);
+//        avaliacao = dao.abrir(id);
         if (avaliacao == null) {
             Messages.addGlobalWarn("Esta avaliação está indisponível para sua conta.");
             return LISTA;

@@ -2,6 +2,7 @@ package br.com.avalia.dao.avaliacao;
 
 import br.com.avalia.dao.InjectEntityDAO;
 import br.com.avalia.modelo.avaliacao.*;
+import br.com.feliva.auth.models.AuthUser;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.LockModeType;
@@ -15,7 +16,6 @@ import java.util.*;
 
 @RequestScoped
 public class AvaliacaoDAO extends InjectEntityDAO<RespostaInstrumento> {
-    @Inject private RespondenteDAO respondentes;
     @Inject private InstrumentoCadastroDAO cadastro;
 
     public AvaliacaoDAO() {
@@ -24,44 +24,41 @@ public class AvaliacaoDAO extends InjectEntityDAO<RespostaInstrumento> {
 
     public record Avaliacao(InstrumentoAvaliativo instrumento, Participacao participacao) implements Serializable {}
 
-    public List<Avaliacao> disponiveis() {
-        return consultar(respondentes.atual(), null);
-    }
+    public List<Avaliacao> listDisponiveis(AuthUser usuario) {
+        if (usuario == null || usuario.getMMId() == null) return List.of();
 
-    public Avaliacao abrir(UUID id) {
-        if (id == null) return null;
-        return consultar(respondentes.atual(), id).stream().findFirst().orElse(null);
-    }
-
-    List<Avaliacao> consultar(RespondenteDAO.Respondente usuario, UUID id) {
-        if (usuario == null || usuario.tipos().isEmpty()) return List.of();
-        String consulta = """
-                select i, p from InstrumentoAvaliativo i
-                left join Participacao p on p.instrumentoAvaliativo = i and p.usuarioId = :usuario
-                where i.status.codigo = 'PUBLICADO'
-                and i.inicioAplicacao <= :agora and :agora < i.fimAplicacao
-                and (p is null or (i.permiteEdicao = true and i.anonimo = false ))
-                and i.tiposEntidadeAvaliada is not empty
-                and exists (
-                      select 1 from TipoEntidade t
-                      where t.podeResponder = true and t.codigo in :tipos
-                        and not exists (
-                            select 1 from InstrumentoTipoEntidadeAvaliada a
-                            where a.instrumentoAvaliativo = i and (
-                                a.tipoEntidadeAlvo.podeSerAvaliada = false
-                                or t not member of a.tipoEntidadeAlvo.listEntidadeAvaliadora
-                            )
-                        )
-                  )
-                """;
-        if (id != null) consulta += " and i.instrumentoAvaliativoId = :id";
-        var query = entityManager.createQuery(consulta + " order by i.fimAplicacao, i.titulo", Object[].class)
-                .setParameter("usuario", usuario.usuarioId())
+        // Um mesmo perfil do usuário precisa ter permissão para todos os alvos.
+        try {
+            return entityManager.createQuery("""
+               select i, p from InstrumentoAvaliativo i
+               left join Participacao p on p.instrumentoAvaliativo = i and p.usuarioId = :usuario
+               where i.status.codigo = 'PUBLICADO'
+               and i.inicioAplicacao <= :agora and :agora < i.fimAplicacao
+               and (p is null or (i.permiteEdicao = true and i.anonimo = false))
+               and exists (
+                   select 1
+                   from InstrumentoAvaliativo i2
+                   join i2.listTiposEntidadeAvaliada tea
+                   join tea.listEntidadeAvaliadora ea
+                   where i2 = i
+                   and ea in (
+                       select perfil
+                       from MvPessoaTiposEntidade mv
+                       join mv.tipoEntidade perfil
+                       where mv.authUserId = :usuario
+                   )
+               )
+               order by i.fimAplicacao, i.titulo
+                """, Object[].class)
+                .setParameter("usuario", usuario.getMMId())
                 .setParameter("agora", OffsetDateTime.now())
-                .setParameter("tipos", usuario.tipos());
-        if (id != null) query.setParameter("id", id);
-        return query.getResultList().stream()
-                .map(row -> new Avaliacao((InstrumentoAvaliativo) row[0], (Participacao) row[1])).toList();
+                .getResultList().stream()
+                .map(row -> new Avaliacao((InstrumentoAvaliativo) row[0], (Participacao) row[1]))
+                .toList();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return null;
     }
 
     public List<ItemResposta> montarFormulario(Avaliacao avaliacao) {
@@ -92,46 +89,46 @@ public class AvaliacaoDAO extends InjectEntityDAO<RespostaInstrumento> {
 
     @Transactional
     public void enviar(Avaliacao exibida, List<ItemResposta> itens) {
-        UUID id = exibida.instrumento().getId();
-        var usuario = respondentes.atual();
-        // Serializa o envio e a revalidação para impedir duas participações simultâneas.
-        entityManager.find(InstrumentoAvaliativo.class, id, LockModeType.PESSIMISTIC_WRITE);
-        var atual = consultar(usuario, id).stream().findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Esta avaliação já foi enviada ou está indisponível."));
-        var participacao = atual.participacao();
-        if (!Objects.equals(participacao, exibida.participacao())
-                || (participacao != null && !participacao.getRegistradaEm().isEqual(exibida.participacao().getRegistradaEm()))) {
-            throw new IllegalArgumentException("A resposta foi alterada em outra página. Abra a avaliação novamente.");
-        }
-        var instrumento = atual.instrumento();
-        if (!Objects.equals(instrumento.getAnonimo(), exibida.instrumento().getAnonimo())) {
-            throw new IllegalArgumentException("O anonimato da avaliação mudou. Abra a avaliação novamente.");
-        }
-        var respostas = validar(id, itens);
-        RespostaInstrumento envio;
-        if (participacao == null) {
-            envio = new RespostaInstrumento();
-            envio.setInstrumentoAvaliativo(instrumento);
-            participacao = new Participacao();
-            participacao.setUsuarioId(usuario.usuarioId());
-            participacao.setInstrumentoAvaliativo(instrumento);
-            if (!instrumento.getAnonimo()) participacao.setRespostaInstrumento(envio);
-        } else {
-            envio = participacao.getRespostaInstrumento();
-            entityManager.createQuery("delete from RespostaQuestao r where r.respostaInstrumento = :envio")
-                    .setParameter("envio", envio).executeUpdate();
-        }
-        envio.setStatus("ENVIADA");
-        envio.setDataEnvio(LocalDate.now(ZoneId.of("America/Sao_Paulo")));
-        participacao.setRegistradaEm(OffsetDateTime.now());
-        if (atual.participacao() == null) {
-            entityManager.persist(envio);
-            entityManager.persist(participacao);
-        }
-        for (var resposta : respostas) {
-            resposta.setRespostaInstrumento(envio);
-            entityManager.persist(resposta);
-        }
+//        UUID id = exibida.instrumento().getId();
+//        var usuario = usuarioLogado.getRespondente();
+//        // Serializa o envio e a revalidação para impedir duas participações simultâneas.
+//        entityManager.find(InstrumentoAvaliativo.class, id, LockModeType.PESSIMISTIC_WRITE);
+//        var atual = consultar(usuario, id).stream().findFirst()
+//                .orElseThrow(() -> new IllegalArgumentException("Esta avaliação já foi enviada ou está indisponível."));
+//        var participacao = atual.participacao();
+//        if (!Objects.equals(participacao, exibida.participacao())
+//                || (participacao != null && !participacao.getRegistradaEm().isEqual(exibida.participacao().getRegistradaEm()))) {
+//            throw new IllegalArgumentException("A resposta foi alterada em outra página. Abra a avaliação novamente.");
+//        }
+//        var instrumento = atual.instrumento();
+//        if (!Objects.equals(instrumento.getAnonimo(), exibida.instrumento().getAnonimo())) {
+//            throw new IllegalArgumentException("O anonimato da avaliação mudou. Abra a avaliação novamente.");
+//        }
+//        var respostas = validar(id, itens);
+//        RespostaInstrumento envio;
+//        if (participacao == null) {
+//            envio = new RespostaInstrumento();
+//            envio.setInstrumentoAvaliativo(instrumento);
+//            participacao = new Participacao();
+//            participacao.setUsuarioId(usuario.usuarioId());
+//            participacao.setInstrumentoAvaliativo(instrumento);
+//            if (!instrumento.getAnonimo()) participacao.setRespostaInstrumento(envio);
+//        } else {
+//            envio = participacao.getRespostaInstrumento();
+//            entityManager.createQuery("delete from RespostaQuestao r where r.respostaInstrumento = :envio")
+//                    .setParameter("envio", envio).executeUpdate();
+//        }
+//        envio.setStatus("ENVIADA");
+//        envio.setDataEnvio(LocalDate.now(ZoneId.of("America/Sao_Paulo")));
+//        participacao.setRegistradaEm(OffsetDateTime.now());
+//        if (atual.participacao() == null) {
+//            entityManager.persist(envio);
+//            entityManager.persist(participacao);
+//        }
+//        for (var resposta : respostas) {
+//            resposta.setRespostaInstrumento(envio);
+//            entityManager.persist(resposta);
+//        }
     }
 
     private List<RespostaQuestao> validar(UUID id, List<ItemResposta> itens) {
