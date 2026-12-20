@@ -12,7 +12,7 @@ import java.time.LocalDateTime;
 import org.hibernate.annotations.DynamicInsert;
 
 @Entity
-@Table(name = "etl_log", schema = "academico")
+@Table(name = "etl_log", schema = "sig")
 @DynamicInsert
 public class EtlLog extends Model<Integer> {
 

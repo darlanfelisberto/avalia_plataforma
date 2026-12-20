@@ -28,22 +28,28 @@ final class VerificarIdentidadeModel {
         check(!first.equals(second), "Instâncias novas sem ID são distintas", entityClass);
         check(!first.equals(null) && !first.equals("id"), "Comparação com outros objetos", entityClass);
 
-        Field field = Arrays.stream(entityClass.getDeclaredFields())
+        var fields = Arrays.stream(entityClass.getDeclaredFields())
                 .filter(f -> f.isAnnotationPresent(Id.class) || f.isAnnotationPresent(EmbeddedId.class))
-                .findFirst().orElseThrow();
-        field.setAccessible(true);
-        field.set(first, identifier(field.getType(), false));
-        field.set(second, identifier(field.getType(), false));
-        field.set(third, identifier(field.getType(), false));
-        check(first.getId().equals(field.get(first)), "getId retorna a chave mapeada", entityClass);
+                .toList();
+        for (Field field : fields) {
+            field.setAccessible(true);
+            field.set(first, identifier(field.getType(), false));
+            field.set(second, identifier(field.getType(), false));
+            field.set(third, identifier(field.getType(), false));
+        }
+        var util = session.getSessionFactory().getPersistenceUnitUtil();
+        check(first.getId().equals(util.getIdentifier(first)), "getId retorna a chave mapeada", entityClass);
         check(first.equals(second) && second.equals(first), "Simetria", entityClass);
         check(second.equals(third) && first.equals(third), "Transitividade", entityClass);
         check(first.hashCode() == second.hashCode(), "Hash igual para IDs iguais", entityClass);
         var values = new HashSet<Model<?>>();
         values.add(first);
         check(values.contains(second), "Busca em HashSet por identidade", entityClass);
-        field.set(third, identifier(field.getType(), true));
-        check(!first.equals(third), "IDs diferentes", entityClass);
+        for (Field field : fields) {
+            field.set(third, identifier(field.getType(), true));
+            check(!first.equals(third), "IDs diferentes", entityClass);
+            field.set(third, identifier(field.getType(), false));
+        }
 
         // Nenhum INSERT: a referência é criada e destacada sem carregar o registro.
         Object proxy = session.getReference(entityClass, first.getId());

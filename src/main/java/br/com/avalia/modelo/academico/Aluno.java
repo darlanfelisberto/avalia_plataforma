@@ -14,7 +14,7 @@ import java.time.LocalDateTime;
 import org.hibernate.annotations.DynamicInsert;
 
 @Entity
-@Table(name = "aluno", schema = "academico")
+@Table(name = "aluno", schema = "sig")
 @DynamicInsert
 public class Aluno extends Model<Integer> {
 
@@ -27,7 +27,7 @@ public class Aluno extends Model<Integer> {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "id_pessoa", referencedColumnName = "id_pessoa", nullable = false, foreignKey = @ForeignKey(name = "aluno_id_pessoa_fkey"))
-    private Pessoa pessoa;
+    private PessoaSig pessoa;
 
     @Column(name = "matricula", length = 30)
     private String matricula;
@@ -55,6 +55,17 @@ public class Aluno extends Model<Integer> {
     @JoinColumn(name = "id_situacao", referencedColumnName = "id", foreignKey = @ForeignKey(name = "aluno_id_situacao_fkey"))
     private StatusDiscente statusDiscente;
 
+    @Column(name = "presente_sig")
+    private Boolean presenteSig;
+
+    public Boolean getPresenteSig() {
+        return presenteSig;
+    }
+
+    public void setPresenteSig(Boolean presenteSig) {
+        this.presenteSig = presenteSig;
+    }
+
     public Aluno() {
     }
 
@@ -67,11 +78,11 @@ public class Aluno extends Model<Integer> {
         this.id = id;
     }
 
-    public Pessoa getPessoa() {
+    public PessoaSig getPessoa() {
         return pessoa;
     }
 
-    public void setPessoa(Pessoa pessoa) {
+    public void setPessoa(PessoaSig pessoa) {
         this.pessoa = pessoa;
     }
 

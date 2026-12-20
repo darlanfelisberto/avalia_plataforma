@@ -93,12 +93,84 @@ A integração JTA usa `WebSphereLibertyJtaPlatform`. O datasource é XA;
 transações distribuídas com mais de um recurso podem exigir habilitar transações
 preparadas no PostgreSQL. Transações com apenas esse datasource não precisam disso.
 
+## Sincronização do SIGAA
+
+Execute as migrações de `scripts/sql` em ordem numérica. A 009 cria os vínculos
+para as pessoas já importadas. A 011 renomeia o schema local `academico` para
+`sig` e atualiza a função de sincronização. Não reaplique a 009 após a 011.
+A 012 vincula `sig.pessoa` ao cadastro principal de `auth.pessoas` e requer as
+views `sig.v_turma_resumo` e `avaliacao.mv_pessoa_tipos_entidade` já instaladas.
+O datasource `jdbc/sigDS` usa uma conexão PostgreSQL de leitura com acesso
+aos esquemas `comum`, `rh`, `public` e `ensino` do SIG. O destino é
+`jdbc/avaliaSync`, uma conexão local separada do JTA usado pelo Hibernate.
+
+Copie `scripts/sigaa.exemplo.ps1` para `.runtime/sigaa.ps1` se a cópia privada
+ainda não existir. Preencha nela `SIGAA_DB_HOST`, `SIGAA_DB_PORT` (5432),
+`SIGAA_DB_NAME`, `SIGAA_DB_USER` e `SIGAA_DB_PASSWORD`. Use uma conta com
+permissão de leitura e mantenha o arquivo privado fora do Git.
+Inicie o servidor na mesma sessão do PowerShell que recebeu as variáveis.
+
+```powershell
+. .\.runtime\sigaa.ps1
+mvn liberty:dev
+```
+
+Entre como administrador e abra **Sincronização do SIGAA**. Na primeira
+execução marque as duas etapas. O ano inicial e o período filtram apenas
+turmas, docentes das turmas e matrículas. A etapa de estrutura inclui unidades,
+pessoas, servidores, designações, cursos, alunos, componentes e coordenações.
+Importa discentes com ingresso desde 2020 e também os ativos de anos anteriores.
+Só execute essa etapa com acesso à população completa, pois vínculos ausentes
+perdem o perfil ativo. Os registros locais de ID negativo são preservados.
+
+| Tipo | Critério |
+| --- | --- |
+| DOCENTE | Categoria 1 do SIGRH |
+| SERVIDOR | Categoria 2 do SIGRH (técnico-administrativo) |
+| ALUNO | Status 1, 8 ou 14 do SIGAA |
+| EGRESSO | Status 3 ou 9, sem matrícula ativa no recorte |
+
+Os vínculos do SIGRH devem estar ativos ou cedidos (1 ou 7), com admissão
+já efetivada e sem desligamento vigente. Até a primeira carga, os registros
+legados usam o cargo e a situação disponíveis. Uma pessoa pode acumular tipos.
+Cada carga de estrutura recalcula os vínculos em `avaliacao.entidade`.
+O Avalia identifica a pessoa autenticada por `auth_user_id` e segue o vínculo
+único `sig.pessoa.pessoa_id` até a chave UUID de `auth.pessoas`. O identificador
+inteiro `id_pessoa` continua sendo a chave do SIG. Os campos de contato e o
+nome social permanecem no SIG. A rotina não cria usuários nem altera senhas.
+O perfil EXTERNO continua sendo atribuído pelo provedor de autenticação.
+
+Na sincronização, um ID do SIG já vinculado mantém o UUID. Para novos IDs,
+a rotina procura uma correspondência de CPF no tenant padrão. Em caso de
+ambiguidade ou conflito, ela cancela a carga. Para dados ausentes, os valores
+`SIG-PENDENTE-<id_pessoa>` e `1900-01-01` são provisórios. Os indicadores
+`cpf_provisorio` e `nascimento_provisorio` distinguem esses casos. A projeção
+`sig.v_pessoa` retorna nulo para esses campos até a sincronização completá-los.
+
+A execução é manual e em segundo plano. Um erro desfaz o lote completo.
+As contagens por tabela das cargas concluídas ficam em `sig.etl_log`.
+Para testar sem o SIG, defina `PGUSER` e `PGPASSWORD` do PostgreSQL local
+e execute `.\scripts\Validar-SincronizacaoSigaa.ps1`. O teste cria e remove
+uma base temporária usando o esquema acadêmico local e dados fictícios.
+
+## Atualização diária dos tipos de entidade
+
+O `CronTrigger` de `AtualizacaoTiposEntidade` usa o executor gerenciado do
+Liberty para atualizar `avaliacao.mv_pessoa_tipos_entidade` às 03h no fuso
+`America/Sao_Paulo` (cron `0 3 * * *`). A aplicação precisa estar em execução
+nesse horário. Se estiver parada, o próximo disparo ocorre às 03h seguintes.
+
+O comando `REFRESH MATERIALIZED VIEW CONCURRENTLY` usa `jdbc/avaliaSync`.
+A view deve existir, estar populada e manter o índice único em
+`(id_pessoa, tipo_entidade_id)`. A próxima execução e o resultado de cada
+atualização ficam no `messages.log` do Liberty. A tarefa lê os dados locais e
+não dispara a importação do SIGAA.
+
 ## Entidades do banco existente
 
-As 30 tabelas foram mapeadas em `src/main/java/br/com/avalia/modelo`:
-
-- `academico`: 15 entidades e a chave composta `UnidadeClosureId`.
-- `avaliacao`: 15 entidades, incluindo o cadastro de `Status`.
+Os modelos acadêmicos e de avaliação ficam em `src/main/java/br/com/avalia/modelo`.
+O modelo `Unidade` guarda a hierarquia importada e `UnidadeClosure` representa
+os vínculos entre unidades superiores e subordinadas.
 
 As classes usam anotações Jakarta Persistence, construtores sem argumentos,
 getters e setters explícitos, sem Lombok. Os 36 relacionamentos declarados no
@@ -123,8 +195,10 @@ incluindo referências a unidades e `InstrumentoAvaliativo.tipoEntidadeAvaliadaI
 Os campos `tipo` e `tiposessao` de `InstrumentoSessao` permanecem distintos,
 conforme a tabela existente. O status do instrumento é uma associação à entidade
 `Status`, com chave estrangeira pelo código existente. Os demais valores de status
-e tipo permanecem como `String`. A migração do cadastro de status está em
-`scripts/sql/001-criar-status-instrumento.sql`, já aplicada à base local.
+e tipo permanecem como `String`. A migração `001-criar-status-instrumento.sql`
+cria o cadastro e a `010-status-instrumento-publicado.sql` mantém apenas
+**Rascunho** e **Publicado**. O período de aplicação e a consolidação limitam
+quando um instrumento publicado aceita respostas.
 
 Para validar o modelo contra a base local:
 

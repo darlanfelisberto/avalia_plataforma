@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
 import org.hibernate.annotations.DynamicInsert;
 
 @Entity
-@Table(name = "servidor", schema = "academico")
+@Table(name = "servidor", schema = "sig")
 @DynamicInsert
 public class Servidor extends Model<Integer> {
 
@@ -28,7 +28,7 @@ public class Servidor extends Model<Integer> {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "id_pessoa", referencedColumnName = "id_pessoa", nullable = false, foreignKey = @ForeignKey(name = "servidor_id_pessoa_fkey"))
-    private Pessoa pessoa;
+    private PessoaSig pessoa;
 
     @Column(name = "siape", length = 20)
     private String siape;
@@ -48,6 +48,15 @@ public class Servidor extends Model<Integer> {
 
     @Column(name = "categoria", length = 100)
     private String categoria;
+
+    @Column(name = "id_categoria")
+    private Integer idCategoria;
+
+    @Column(name = "id_ativo")
+    private Integer idAtivo;
+
+    @Column(name = "presente_sig")
+    private Boolean presenteSig;
 
     @Column(name = "situacao", length = 100)
     private String situacao;
@@ -83,11 +92,11 @@ public class Servidor extends Model<Integer> {
         this.id = id;
     }
 
-    public Pessoa getPessoa() {
+    public PessoaSig getPessoa() {
         return pessoa;
     }
 
-    public void setPessoa(Pessoa pessoa) {
+    public void setPessoa(PessoaSig pessoa) {
         this.pessoa = pessoa;
     }
 
@@ -129,6 +138,30 @@ public class Servidor extends Model<Integer> {
 
     public void setIdUnidadeExercicio(Integer idUnidadeExercicio) {
         this.idUnidadeExercicio = idUnidadeExercicio;
+    }
+
+    public Boolean getPresenteSig() {
+        return presenteSig;
+    }
+
+    public void setPresenteSig(Boolean presenteSig) {
+        this.presenteSig = presenteSig;
+    }
+
+    public Integer getIdCategoria() {
+        return idCategoria;
+    }
+
+    public void setIdCategoria(Integer idCategoria) {
+        this.idCategoria = idCategoria;
+    }
+
+    public Integer getIdAtivo() {
+        return idAtivo;
+    }
+
+    public void setIdAtivo(Integer idAtivo) {
+        this.idAtivo = idAtivo;
     }
 
     public String getCategoria() {

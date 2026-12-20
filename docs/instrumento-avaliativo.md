@@ -9,10 +9,10 @@ tipos que podem avaliá-lo. Para responder ao instrumento, um mesmo perfil
 do usuário deve constar em `TipoEntidade.listEntidadeAvaliadora` de todos
 os tipos avaliados. Instrumentos sem tipos avaliados ficam indisponíveis.
 
-Em **Avaliações**, a conta autenticada é vinculada ao cadastro acadêmico pelo
-CPF. Para contas sem registro em `auth.pessoas`, a migração
-`scripts/sql/008-vinculo-usuario-academico.sql` permite o vínculo direto pelo
-identificador acadêmico. Os vínculos acadêmicos determinam os perfis de docente, servidor, aluno
+Em **Avaliações**, a consulta segue a conta autenticada até `auth.pessoas` por
+`auth_user_id` e chega a `sig.pessoa` por `pessoa_id`. A migração 012 incorporou
+os vínculos manuais e removeu a tabela auxiliar `avaliacao.usuario_academico`.
+Os vínculos acadêmicos determinam os perfis de docente, servidor, aluno
 e egresso. A comunidade externa usa a permissão `EXTERNO` no provedor.
 O instrumento precisa estar em aplicação, dentro do prazo, sem consolidação
 e com questões que possam ser respondidas.

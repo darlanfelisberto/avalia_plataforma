@@ -33,6 +33,15 @@ public final class ValidarCadastroInstrumento {
                 var tx = session.beginTransaction();
                 UUID id;
                 try {
+                    var pessoasSig = session.createQuery("select count(s) from PessoaSig s", Long.class)
+                            .getSingleResult();
+                    var vinculadas = session.createQuery(
+                            "select count(distinct p.pessoaId) from PessoaSig s join s.pessoa p", Long.class)
+                            .getSingleResult();
+                    check(pessoasSig.equals(vinculadas), "Cada pessoa SIG deve ter um cadastro auth distinto");
+                    session.createQuery("select s from PessoaSig s join fetch s.pessoa p left join fetch p.authUser",
+                            br.com.avalia.modelo.academico.PessoaSig.class).setMaxResults(1).getResultList();
+                    session.clear();
                     var dao = new DAOTeste(session);
                     var dados = novo();
                     invalido(() -> dao.gravar(dados, "RASCUNHO", null, Set.of()));
@@ -49,8 +58,9 @@ public final class ValidarCadastroInstrumento {
                     check(salvo!=null && salvo.getStatus().getCodigo().equals("RASCUNHO"), "Gravação de instrumento");
                     check(salvo.getCriadoEm()!=null && salvo.getAtualizadoEm()!=null, "Auditoria gerada");
                     session.detach(salvo); salvo.setTitulo("[TESTE ROLLBACK] Editado");
-                    dao.gravar(salvo, "ENCERRADO", null, Set.of(avaliaveis.get(1)));
+                    dao.gravar(salvo, "PUBLICADO", null, Set.of(avaliaveis.get(1)));
                     session.clear();
+                    check("PUBLICADO".equals(dao.buscar(id).getStatus().getCodigo()), "Publicação do instrumento");
                     check(dao.avaliadosDoInstrumento(id).equals(List.of(avaliaveis.get(1))), "Remoção de tipo avaliado");
                     check(dao.buscar(id).getTitulo().endsWith("Editado"), "Atualização do instrumento");
                     var sessao = new InstrumentoSessao(); sessao.setTitulo("Sessão de teste"); sessao.setOrdem(1); sessao.setTipo("SESSAO");
@@ -125,7 +135,7 @@ public final class ValidarCadastroInstrumento {
         var consulta = new AvaliacaoDAOTeste(session);
         var dados = novo();
         dados.setInicioAplicacao(OffsetDateTime.now().minusHours(1));
-        var id = cadastro.gravar(dados, "EM_APLICACAO", null, Set.of(tipos.get(0), tipos.get(1))).getId();
+        var id = cadastro.gravar(dados, "PUBLICADO", null, Set.of(tipos.get(0), tipos.get(1))).getId();
         tipos.get(0).getListEntidadeAvaliadora().add(avaliador);
         session.flush();
         check(consulta.consultar(usuario, id).isEmpty(), "Permissão parcial deve bloquear o instrumento");

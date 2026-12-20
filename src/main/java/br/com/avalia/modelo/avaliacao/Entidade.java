@@ -1,6 +1,7 @@
 package br.com.avalia.modelo.avaliacao;
 
 import br.com.avalia.modelo.Model;
+import br.com.avalia.modelo.academico.PessoaSig;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -45,6 +46,18 @@ public class Entidade extends Model<UUID> {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "tipo_entidade_id", referencedColumnName = "tipo_entidade_id", nullable = false, foreignKey = @ForeignKey(name = "fkfxgadyhfl9porvmtlcfyuo87i"))
     private TipoEntidade tipoEntidade;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_pessoa")
+    private PessoaSig pessoa;
+
+    public PessoaSig getPessoa() {
+        return pessoa;
+    }
+
+    public void setPessoa(PessoaSig pessoa) {
+        this.pessoa = pessoa;
+    }
 
     public Entidade() {
     }

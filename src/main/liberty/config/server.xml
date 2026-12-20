@@ -90,12 +90,26 @@
     </dataSource>
 
     <managedScheduledExecutorService jndiName="concurrent/authSigSync"/>
-    <!-- Recurso exigido pelos DAOs da integração SIG, cujo agendamento está desativado na biblioteca. -->
-    <dataSource id="SigDataSource" jndiName="jdbc/sigDS">
+    <!-- Variáveis de ambiente do processo do Liberty. Sem configuração não há origem válida. -->
+    <variable name="SIGAA_DB_HOST" defaultValue="sigaa.invalid"/>
+    <variable name="SIGAA_DB_PORT" defaultValue="5432"/>
+    <variable name="SIGAA_DB_NAME" defaultValue=""/>
+    <variable name="SIGAA_DB_USER" defaultValue=""/>
+    <variable name="SIGAA_DB_PASSWORD" defaultValue=""/>
+    <dataSource id="SigDataSource" jndiName="jdbc/sigDS" transactional="false">
+        <jdbcDriver libraryRef="PostgreSQLLib"/>
+        <properties.postgresql serverName="${SIGAA_DB_HOST}" portNumber="${SIGAA_DB_PORT}"
+                               databaseName="${SIGAA_DB_NAME}" user="${SIGAA_DB_USER}" password="${SIGAA_DB_PASSWORD}"
+                               readOnly="true" connectTimeout="10" socketTimeout="180"/>
+        <connectionManager minPoolSize="0" maxPoolSize="2" connectionTimeout="10s"/>
+    </dataSource>
+
+    <!-- Conexão local dedicada à transação JDBC da carga, fora do JTA do Hibernate. -->
+    <dataSource id="AvaliaSyncDataSource" jndiName="jdbc/avaliaSync" transactional="false">
         <jdbcDriver libraryRef="PostgreSQLLib"/>
         <properties.postgresql serverName="${db.host}" portNumber="${db.port}"
                                databaseName="${db.name}" user="${db.user}" password="${db.password}"
-                               connectTimeout="10" socketTimeout="30"/>
+                               connectTimeout="10" socketTimeout="180" reWriteBatchedInserts="true"/>
         <connectionManager minPoolSize="0" maxPoolSize="2" connectionTimeout="10s"/>
     </dataSource>
 

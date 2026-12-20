@@ -68,8 +68,8 @@ public final class VerificarPaginacaoInstrumento {
         var statusDisponiveis = statusDAO.listarTodos();
         check(!statusDisponiveis.isEmpty(), "Menu deve ter status cadastrados");
         var codigos = statusDisponiveis.stream().map(item -> item.getCodigo()).toList();
-        check(codigos.containsAll(java.util.List.of("RASCUNHO", "EM_APLICACAO", "ENCERRADO")),
-                "Status existentes devem ser preservados");
+        check(codigos.equals(java.util.List.of("PUBLICADO", "RASCUNHO")),
+                "O menu deve listar apenas Publicado e Rascunho em ordem alfabética");
         var porStatus = dao.listarPagina(0, 100, Map.of(), "status", true).stream()
                 .map(InstrumentoAvaliativo::getId).toList();
         var ordemStatus = session.createNativeQuery("""

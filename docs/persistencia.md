@@ -14,17 +14,22 @@ Cada DAO concreto informa sua entidade no construtor e declara um escopo CDI:
 package br.com.avalia.dao.academico;
 
 import br.com.avalia.dao.InjectEntityDAO;
-import br.com.avalia.modelo.academico.Pessoa;
-import jakarta.enterprise.context.ApplicationScoped;
+import br.com.avalia.modelo.academico.PessoaSig;
+import jakarta.enterprise.context.RequestScoped;
 
-@ApplicationScoped
-public class PessoaDAO extends InjectEntityDAO<Pessoa> {
+@RequestScoped
+public class PessoaSigDAO extends InjectEntityDAO<PessoaSig> {
 
-    public PessoaDAO() {
-        super(Pessoa.class);
+    public PessoaSigDAO() {
+        super(PessoaSig.class);
     }
 }
 ```
+
+`PessoaSig.getPessoa()` acessa a entidade `br.com.feliva.auth.models.Pessoa`
+por um `@OneToOne` sem cascata. O schema `auth` continua sob gestão das
+migrações da biblioteca. Para carregar o nome em uma tela, use
+`select s from PessoaSig s join fetch s.pessoa` dentro da transação.
 
 Injete os DAOs com `@Inject`. Os métodos públicos herdados usam `@Transactional`
 com propagação `REQUIRED`: participam da transação existente ou abrem uma nova.

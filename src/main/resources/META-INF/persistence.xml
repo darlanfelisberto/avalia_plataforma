@@ -16,11 +16,15 @@
         <class>br.com.avalia.modelo.academico.DocenteTurma</class>
         <class>br.com.avalia.modelo.academico.EtlLog</class>
         <class>br.com.avalia.modelo.academico.Matricula</class>
-        <class>br.com.avalia.modelo.academico.Pessoa</class>
+        <class>br.com.avalia.modelo.academico.PessoaSig</class>
+        <class>br.com.feliva.auth.models.Pessoa</class>
+        <class>br.com.feliva.auth.models.AuthUser</class>
+        <class>br.com.feliva.auth.models.Permissao</class>
         <class>br.com.avalia.modelo.academico.Servidor</class>
         <class>br.com.avalia.modelo.academico.SituacaoServidor</class>
         <class>br.com.avalia.modelo.academico.StatusDiscente</class>
         <class>br.com.avalia.modelo.academico.Turma</class>
+        <class>br.com.avalia.modelo.academico.Unidade</class>
         <class>br.com.avalia.modelo.academico.UnidadeClosure</class>
         <class>br.com.avalia.modelo.avaliacao.ConjuntoOpcao</class>
         <class>br.com.avalia.modelo.avaliacao.Entidade</class>
@@ -28,6 +32,7 @@
         <class>br.com.avalia.modelo.avaliacao.Status</class>
         <class>br.com.avalia.modelo.avaliacao.InstrumentoSessao</class>
         <class>br.com.avalia.modelo.avaliacao.InstrumentoTipoEntidadeAvaliada</class>
+        <class>br.com.avalia.modelo.avaliacao.MvPessoaTiposEntidade</class>
         <class>br.com.avalia.modelo.avaliacao.OpcaoQuestao</class>
         <class>br.com.avalia.modelo.avaliacao.Participacao</class>
         <class>br.com.avalia.modelo.avaliacao.Questao</class>
@@ -38,6 +43,7 @@
         <class>br.com.avalia.modelo.avaliacao.TipoEntidade</class>
         <properties>
             <property name="hibernate.enable_lazy_load_no_trans" value="true"/>
+            <property name="hibernate.hbm2ddl.schema_filter_provider" value="br.com.avalia.persistencia.FiltroSchema"/>
             <property name="hibernate.hbm2ddl.auto" value="update"/>
             <property name="hibernate.show_sql" value="true"/>
             <property name="hibernate.format_sql" value="false"/>

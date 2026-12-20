@@ -9,7 +9,7 @@ import java.io.Serial;
 import org.hibernate.annotations.DynamicInsert;
 
 @Entity
-@Table(name = "cargo", schema = "academico")
+@Table(name = "cargo", schema = "sig")
 @DynamicInsert
 public class Cargo extends Model<Integer> {
 

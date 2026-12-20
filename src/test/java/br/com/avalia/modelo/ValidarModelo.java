@@ -61,7 +61,12 @@ public final class ValidarModelo {
                 var registeredNodes = document.getElementsByTagNameNS("https://jakarta.ee/xml/ns/persistence", "class");
                 var registeredClasses = new HashSet<String>();
                 for (int index = 0; index < registeredNodes.getLength(); index++) {
-                    registeredClasses.add(registeredNodes.item(index).getTextContent().trim());
+                    String nome = registeredNodes.item(index).getTextContent().trim();
+                    if (nome.startsWith("br.com.feliva.auth.models.")) {
+                        metadata.addAnnotatedClass(Class.forName(nome));
+                    } else {
+                        registeredClasses.add(nome);
+                    }
                 }
                 if (!mappedClasses.equals(registeredClasses)) {
                     throw new IllegalStateException("O registro de entidades em persistence.xml diverge das classes do modelo");
@@ -76,7 +81,9 @@ public final class ValidarModelo {
                         Set<String> existingTables = new HashSet<>();
                         try (var statement = connection.createStatement();
                              var result = statement.executeQuery("select schemaname || '.' || tablename "
-                                     + "from pg_catalog.pg_tables where schemaname in ('academico', 'avaliacao')")) {
+                                     + "from pg_catalog.pg_tables where schemaname in ('sig', 'avaliacao') "
+                                     + "union select schemaname || '.' || matviewname from pg_catalog.pg_matviews "
+                                     + "where schemaname = 'avaliacao' and matviewname = 'mv_pessoa_tipos_entidade'")) {
                             while (result.next()) {
                                 existingTables.add(result.getString(1));
                             }
@@ -95,6 +102,7 @@ public final class ValidarModelo {
                     });
                     VerificarPaginacaoInstrumento.validar(session);
                     for (var entity : factory.getMetamodel().getEntities().stream()
+                            .filter(e -> mappedClasses.contains(e.getJavaType().getName()))
                             .sorted(java.util.Comparator.comparing(jakarta.persistence.metamodel.EntityType::getName))
                             .toList()) {
                         VerificarIdentidadeModel.validar(entity.getJavaType(), session);
@@ -112,7 +120,7 @@ public final class ValidarModelo {
             if (!first.equals(same) || first.hashCode() != same.hashCode() || first.equals(different)) {
                 throw new IllegalStateException("Contrato da chave composta inválido");
             }
-            System.out.println("Validação concluída: " + mappedTables.size()
+            System.out.println("Validação concluída: " + mappedClasses.size()
                     + " entidades, schema compatível, consultas somente leitura e chave composta válidos.");
         } finally {
             StandardServiceRegistryBuilder.destroy(registry);

@@ -8,7 +8,7 @@ import jakarta.persistence.Table;
 import java.io.Serial;
 
 @Entity
-@Table(name = "status_discente", schema = "academico")
+@Table(name = "status_discente", schema = "sig")
 public class StatusDiscente extends Model<Integer> {
 
     @Serial

@@ -1,7 +1,7 @@
 package br.com.avalia.dao.avaliacao;
 
 import br.com.avalia.dao.InjectEntityDAO;
-import br.com.avalia.modelo.academico.Pessoa;
+import br.com.avalia.modelo.academico.PessoaSig;
 import br.com.avalia.modelo.avaliacao.*;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.transaction.Transactional;
@@ -55,7 +55,7 @@ public class InstrumentoCadastroDAO extends InjectEntityDAO<InstrumentoAvaliativ
         }
         var status = entityManager.createQuery("from Status where codigo=:codigo", Status.class).setParameter("codigo", codigoStatus)
                 .getResultStream().findFirst().orElseThrow(() -> new IllegalArgumentException("Selecione um status válido."));
-        var pessoa = pessoaId==null ? null : entityManager.find(Pessoa.class, pessoaId);
+        var pessoa = pessoaId==null ? null : entityManager.find(PessoaSig.class, pessoaId);
         if (pessoaId!=null && pessoa==null) throw new IllegalArgumentException("Pessoa responsável não encontrada.");
         var destino = dados.getId()==null ? new InstrumentoAvaliativo() : entityManager.find(InstrumentoAvaliativo.class, dados.getId());
         if (destino==null) throw new IllegalArgumentException("Instrumento não encontrado.");

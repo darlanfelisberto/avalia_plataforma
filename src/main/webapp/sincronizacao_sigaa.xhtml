@@ -1,0 +1,57 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml" xmlns:ui="jakarta.faces.facelets"
+                xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core" xmlns:p="primefaces">
+    <ui:param name="tituloPagina" value="Sincronização do SIGAA"/>
+    <ui:define name="conteudo">
+        <div class="row">
+            <section class="col-lg-9 col-xl-8">
+                <h1 class="h3 mb-3">Sincronização do SIGAA</h1>
+                <p>Importe os dados acadêmicos e os vínculos do SIGRH. As contas e senhas permanecem inalteradas.</p>
+                <ui:fragment rendered="#{not sincronizacaoSigaaBean.configurado}">
+                    <div class="alert alert-warning">Configure as variáveis de ambiente SIGAA_DB_* e reinicie o Liberty para habilitar a importação.</div>
+                </ui:fragment>
+                <h:form id="syncForm" styleClass="card border-0 shadow-sm p-4">
+                    <fieldset>
+                        <legend class="fs-6 fw-semibold">Dados a importar</legend>
+                        <div class="form-check mb-2">
+                            <h:selectBooleanCheckbox id="estrutura" value="#{sincronizacaoSigaaBean.estrutura}" styleClass="form-check-input"/>
+                            <h:outputLabel for="estrutura" value="Estrutura, pessoas, cursos e perfis de avaliação" styleClass="form-check-label"/>
+                        </div>
+                        <div class="form-check mb-3">
+                            <h:selectBooleanCheckbox id="turmas" value="#{sincronizacaoSigaaBean.turmas}" styleClass="form-check-input"/>
+                            <h:outputLabel for="turmas" value="Turmas, docentes das turmas e matrículas" styleClass="form-check-label"/>
+                        </div>
+                    </fieldset>
+                    <div class="row g-3">
+                        <div class="col-sm-6">
+                            <h:outputLabel for="ano" value="Ano inicial das turmas" styleClass="form-label"/>
+                            <h:inputText id="ano" value="#{sincronizacaoSigaaBean.ano}" required="true" label="Ano inicial" styleClass="form-control">
+                                <f:validateLongRange minimum="1900" maximum="9999"/>
+                            </h:inputText>
+                            <h:message for="ano" styleClass="text-danger"/>
+                        </div>
+                        <div class="col-sm-6">
+                            <h:outputLabel for="periodo" value="Período das turmas" styleClass="form-label"/>
+                            <h:selectOneMenu id="periodo" value="#{sincronizacaoSigaaBean.periodo}" styleClass="form-select">
+                                <f:selectItem itemLabel="Todos" itemValue="#{null}" noSelectionOption="true"/>
+                                <f:selectItem itemLabel="1º período" itemValue="1"/>
+                                <f:selectItem itemLabel="2º período" itemValue="2"/>
+                            </h:selectOneMenu>
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <h:commandButton id="executar" value="Sincronizar" action="#{sincronizacaoSigaaBean.sincronizar}"
+                                         disabled="#{not sincronizacaoSigaaBean.configurado or sincronizacaoSigaaBean.executando}"
+                                         styleClass="btn btn-avalia">
+                            <f:ajax execute="@form" render="@form :andamento :mensagensGlobais"/>
+                        </h:commandButton>
+                    </div>
+                </h:form>
+                <h:form id="andamento" styleClass="mt-3">
+                    <div role="status">#{sincronizacaoSigaaBean.estado}</div>
+                    <p:poll interval="5" rendered="#{sincronizacaoSigaaBean.executando}"
+                            process="@this" update="@form :syncForm:executar"/>
+                </h:form>
+            </section>
+        </div>
+    </ui:define>
+</ui:composition>

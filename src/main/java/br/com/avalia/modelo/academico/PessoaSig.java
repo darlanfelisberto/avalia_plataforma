@@ -1,19 +1,22 @@
 package br.com.avalia.modelo.academico;
 
 import br.com.avalia.modelo.Model;
+import br.com.feliva.auth.models.Pessoa;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import java.io.Serial;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import org.hibernate.annotations.DynamicInsert;
 
 @Entity
-@Table(name = "pessoa", schema = "academico")
+@Table(name = "pessoa", schema = "sig")
 @DynamicInsert
-public class Pessoa extends Model<Integer> {
+public class PessoaSig extends Model<Integer> {
 
     @Serial
     private static final long serialVersionUID = 1L;
@@ -22,14 +25,18 @@ public class Pessoa extends Model<Integer> {
     @Column(name = "id_pessoa", nullable = false)
     private Integer idPessoa;
 
-    @Column(name = "nome", nullable = false, length = 200)
-    private String nome;
+    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "pessoa_id", nullable = false, unique = true, updatable = false)
+    private Pessoa pessoa;
+
+    @Column(name = "cpf_provisorio", nullable = false)
+    private boolean cpfProvisorio;
+
+    @Column(name = "nascimento_provisorio", nullable = false)
+    private boolean nascimentoProvisorio;
 
     @Column(name = "nome_social", length = 200)
     private String nomeSocial;
-
-    @Column(name = "cpf_cnpj", length = 14)
-    private String cpfCnpj;
 
     @Column(name = "email", length = 200)
     private String email;
@@ -40,19 +47,13 @@ public class Pessoa extends Model<Integer> {
     @Column(name = "celular", length = 30)
     private String celular;
 
-    @Column(name = "data_nascimento")
-    private LocalDate dataNascimento;
-
-    @Column(name = "sexo", length = 1)
-    private Character sexo;
-
     @Column(name = "data_cadastro")
     private LocalDateTime dataCadastro;
 
     @Column(name = "atualizado_em")
     private LocalDateTime atualizadoEm;
 
-    public Pessoa() {
+    public PessoaSig() {
     }
 
     @Override
@@ -68,12 +69,20 @@ public class Pessoa extends Model<Integer> {
         this.idPessoa = idPessoa;
     }
 
-    public String getNome() {
-        return nome;
+    public Pessoa getPessoa() {
+        return pessoa;
     }
 
-    public void setNome(String nome) {
-        this.nome = nome;
+    public void setPessoa(Pessoa pessoa) {
+        this.pessoa = pessoa;
+    }
+
+    public boolean isCpfProvisorio() {
+        return cpfProvisorio;
+    }
+
+    public boolean isNascimentoProvisorio() {
+        return nascimentoProvisorio;
     }
 
     public String getNomeSocial() {
@@ -82,14 +91,6 @@ public class Pessoa extends Model<Integer> {
 
     public void setNomeSocial(String nomeSocial) {
         this.nomeSocial = nomeSocial;
-    }
-
-    public String getCpfCnpj() {
-        return cpfCnpj;
-    }
-
-    public void setCpfCnpj(String cpfCnpj) {
-        this.cpfCnpj = cpfCnpj;
     }
 
     public String getEmail() {
@@ -114,22 +115,6 @@ public class Pessoa extends Model<Integer> {
 
     public void setCelular(String celular) {
         this.celular = celular;
-    }
-
-    public LocalDate getDataNascimento() {
-        return dataNascimento;
-    }
-
-    public void setDataNascimento(LocalDate dataNascimento) {
-        this.dataNascimento = dataNascimento;
-    }
-
-    public Character getSexo() {
-        return sexo;
-    }
-
-    public void setSexo(Character sexo) {
-        this.sexo = sexo;
     }
 
     public LocalDateTime getDataCadastro() {

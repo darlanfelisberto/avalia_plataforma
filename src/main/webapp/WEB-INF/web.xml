@@ -74,6 +74,7 @@
         <web-resource-collection>
             <web-resource-name>Cadastros de avaliação</web-resource-name>
             <url-pattern>/tipo_entidade_permissao.xhtml</url-pattern>
+            <url-pattern>/sincronizacao_sigaa.xhtml</url-pattern>
             <url-pattern>/instrumento_avaliativo.xhtml</url-pattern>
             <url-pattern>/instrumento_avaliativo_cadastro.xhtml</url-pattern>
             <url-pattern>/instrumento_avaliativo_visualizar.xhtml</url-pattern>

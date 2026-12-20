@@ -1,6 +1,6 @@
 package br.com.avalia.modelo.avaliacao;
 
-import br.com.avalia.modelo.academico.Pessoa;
+import br.com.avalia.modelo.academico.PessoaSig;
 import br.com.avalia.modelo.Model;
 import jakarta.persistence.*;
 
@@ -77,7 +77,7 @@ public class InstrumentoAvaliativo extends Model<UUID> {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_pessoa", referencedColumnName = "id_pessoa", foreignKey = @ForeignKey(name = "fk_instrumento_avaliativo_criado_por_pessoa"))
-    private Pessoa pessoa;
+    private PessoaSig pessoa;
 
     public InstrumentoAvaliativo() {
     }
@@ -199,11 +199,11 @@ public class InstrumentoAvaliativo extends Model<UUID> {
         this.tiposEntidadeAvaliada = tiposEntidadeAvaliada;
     }
 
-    public Pessoa getPessoa() {
+    public PessoaSig getPessoa() {
         return pessoa;
     }
 
-    public void setPessoa(Pessoa pessoa) {
+    public void setPessoa(PessoaSig pessoa) {
         this.pessoa = pessoa;
     }
 

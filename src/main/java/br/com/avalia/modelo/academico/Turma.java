@@ -14,7 +14,7 @@ import java.time.LocalDateTime;
 import org.hibernate.annotations.DynamicInsert;
 
 @Entity
-@Table(name = "turma", schema = "academico")
+@Table(name = "turma", schema = "sig")
 @DynamicInsert
 public class Turma extends Model<Integer> {
 

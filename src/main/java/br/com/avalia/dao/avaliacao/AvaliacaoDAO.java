@@ -38,11 +38,11 @@ public class AvaliacaoDAO extends InjectEntityDAO<RespostaInstrumento> {
         String consulta = """
                 select i, p from InstrumentoAvaliativo i
                 left join Participacao p on p.instrumentoAvaliativo = i and p.usuarioId = :usuario
-                where i.status.codigo = 'EM_APLICACAO' and i.consolidadoEm is null
-                  and i.inicioAplicacao <= :agora and :agora < i.fimAplicacao
-                  and (p is null or (i.permiteEdicao = true and i.anonimo = false and p.respostaInstrumento is not null))
-                  and i.tiposEntidadeAvaliada is not empty
-                  and exists (
+                where i.status.codigo = 'PUBLICADO'
+                and i.inicioAplicacao <= :agora and :agora < i.fimAplicacao
+                and (p is null or (i.permiteEdicao = true and i.anonimo = false ))
+                and i.tiposEntidadeAvaliada is not empty
+                and exists (
                       select 1 from TipoEntidade t
                       where t.podeResponder = true and t.codigo in :tipos
                         and not exists (
