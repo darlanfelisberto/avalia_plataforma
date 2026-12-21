@@ -5,6 +5,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
 import java.util.Objects;
+import java.util.function.Supplier;
 
 /** Operações de escrita compartilhadas pelos DAOs concretos gerenciados pelo CDI. */
 public abstract class InjectEntityDAO<T extends Model<?>> {
@@ -57,5 +58,14 @@ public abstract class InjectEntityDAO<T extends Model<?>> {
             throw new IllegalArgumentException("A entidade precisa possuir um identificador.");
         }
         return id;
+    }
+
+    public <F> F executar(Supplier<F> acao, F valorPadrao) {
+        try {
+            return acao.get();
+        } catch (Exception e) {
+            e.printStackTrace();
+            return valorPadrao;
+        }
     }
 }

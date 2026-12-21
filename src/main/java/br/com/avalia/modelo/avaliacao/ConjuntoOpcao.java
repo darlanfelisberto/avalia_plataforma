@@ -3,12 +3,17 @@ package br.com.avalia.modelo.avaliacao;
 import br.com.avalia.modelo.Model;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import java.io.Serial;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 @Entity
@@ -30,6 +35,10 @@ public class ConjuntoOpcao extends Model<UUID> {
 
     @Column(name = "exclusivo")
     private Boolean exclusivo;
+
+    @OneToMany(mappedBy = "conjuntoOpcao", fetch = FetchType.LAZY)
+    @OrderBy("ordem ASC")
+    private List<OpcaoQuestao> listOpcaoQuestao = new ArrayList<>();
 
     public ConjuntoOpcao() {
     }
@@ -61,6 +70,14 @@ public class ConjuntoOpcao extends Model<UUID> {
 
     public void setExclusivo(Boolean exclusivo) {
         this.exclusivo = exclusivo;
+    }
+
+    public List<OpcaoQuestao> getListOpcaoQuestao() {
+        return listOpcaoQuestao;
+    }
+
+    public void setListOpcaoQuestao(List<OpcaoQuestao> listOpcaoQuestao) {
+        this.listOpcaoQuestao = listOpcaoQuestao;
     }
 
 }

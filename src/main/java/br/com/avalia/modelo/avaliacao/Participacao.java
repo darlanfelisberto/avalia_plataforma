@@ -1,6 +1,7 @@
 package br.com.avalia.modelo.avaliacao;
 
 import br.com.avalia.modelo.Model;
+import br.com.feliva.auth.models.AuthUser;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -29,16 +30,9 @@ public class Participacao extends Model<UUID> {
     @Column(name = "participacao_id", nullable = false)
     private UUID participacaoId;
 
-    @Column(name = "auth_user_id")
-    private UUID usuarioId;
-
-    public UUID getUsuarioId() {
-        return usuarioId;
-    }
-
-    public void setUsuarioId(UUID usuarioId) {
-        this.usuarioId = usuarioId;
-    }
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "auth_user_id", referencedColumnName = "auth_user_id")
+    private AuthUser authUser;
 
     @TimeZoneStorage(TimeZoneStorageType.NATIVE)
     @Column(name = "registrada_em", nullable = false)
@@ -55,6 +49,12 @@ public class Participacao extends Model<UUID> {
     public Participacao() {
     }
 
+    public Participacao(AuthUser authUser, InstrumentoAvaliativo instrumentoAvaliativo) {
+        this.authUser = authUser;
+        this.instrumentoAvaliativo = instrumentoAvaliativo;
+        this.registradaEm = OffsetDateTime.now();
+    }
+
     @Override
     public UUID getId() {
         return participacaoId;
@@ -66,6 +66,14 @@ public class Participacao extends Model<UUID> {
 
     public void setParticipacaoId(UUID participacaoId) {
         this.participacaoId = participacaoId;
+    }
+
+    public AuthUser getAuthUser() {
+        return authUser;
+    }
+
+    public void setAuthUser(AuthUser authUser) {
+        this.authUser = authUser;
     }
 
     public OffsetDateTime getRegistradaEm() {

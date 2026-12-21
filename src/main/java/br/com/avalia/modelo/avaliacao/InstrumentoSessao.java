@@ -10,8 +10,12 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import java.io.Serial;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 @Entity
@@ -42,10 +46,22 @@ public class InstrumentoSessao extends Model<UUID> {
     @JoinColumn(name = "instrumento_avaliativo_id", referencedColumnName = "instrumento_avaliativo_id", nullable = false, foreignKey = @ForeignKey(name = "fka8uqj3jw4w250sqq0awtfixrr"))
     private InstrumentoAvaliativo instrumentoAvaliativo;
 
+    @OneToMany(mappedBy = "instrumentoSessao", fetch = FetchType.LAZY)
+    @OrderBy("ordem ASC, sessaoQuestaoId ASC")
+    private List<SessaoQuestao> listSessaoQuestao = new ArrayList<>();
+
     @Column(name = "tiposessao", length = 255)
     private String tiposessao;
 
     public InstrumentoSessao() {
+    }
+
+    public List<SessaoQuestao> getListSessaoQuestao() {
+        return listSessaoQuestao;
+    }
+
+    public void setListSessaoQuestao(List<SessaoQuestao> listSessaoQuestao) {
+        this.listSessaoQuestao = listSessaoQuestao;
     }
 
     @Override

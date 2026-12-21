@@ -28,10 +28,12 @@ public class InstrumentoCadastroDAO extends InjectEntityDAO<InstrumentoAvaliativ
     }
 
     public List<TipoEntidade> avaliadosDoInstrumento(UUID id) {
-        return entityManager.createQuery("""
-                select t from InstrumentoAvaliativo i join i.tiposEntidadeAvaliada t
+       return this.executar(() -> {
+            return entityManager.createQuery("""
+                    select t from InstrumentoAvaliativo i join i.listTiposEntidadeAvaliada t
                 where i.instrumentoAvaliativoId = :id
                 """, TipoEntidade.class).setParameter("id", id).getResultList();
+        },null);
     }
 
     public List<ConjuntoOpcao> conjuntos() {
@@ -245,4 +247,6 @@ public class InstrumentoCadastroDAO extends InjectEntityDAO<InstrumentoAvaliativ
     private void exigirTexto(String valor, int limite, String nome) {
         if (valor==null || valor.isBlank() || valor.strip().length()>limite) throw new IllegalArgumentException(nome + " é obrigatório e deve respeitar o tamanho permitido.");
     }
+
+
 }

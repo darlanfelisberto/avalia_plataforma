@@ -25,13 +25,11 @@ public class AvaliacaoDAO extends InjectEntityDAO<RespostaInstrumento> {
     public record Avaliacao(InstrumentoAvaliativo instrumento, Participacao participacao) implements Serializable {}
 
     public List<Avaliacao> listDisponiveis(AuthUser usuario) {
-        if (usuario == null || usuario.getMMId() == null) return List.of();
-
         // Um mesmo perfil do usuário precisa ter permissão para todos os alvos.
         try {
             return entityManager.createQuery("""
                select i, p from InstrumentoAvaliativo i
-               left join Participacao p on p.instrumentoAvaliativo = i and p.usuarioId = :usuario
+               left join Participacao p on p.instrumentoAvaliativo = i and p.authUser.authUserId = :usuario
                where i.status.codigo = 'PUBLICADO'
                and i.inicioAplicacao <= :agora and :agora < i.fimAplicacao
                and (p is null or (i.permiteEdicao = true and i.anonimo = false))
@@ -61,7 +59,7 @@ public class AvaliacaoDAO extends InjectEntityDAO<RespostaInstrumento> {
         return null;
     }
 
-    public List<ItemResposta> montarFormulario(Avaliacao avaliacao) {
+    public List<ItemResposta>  montarFormulario(Avaliacao avaliacao) {
         var id = avaliacao.instrumento().getId();
         var vinculos = cadastro.questoesDoInstrumento(id);
         var opcoes = cadastro.opcoesPorQuestao(id, vinculos);
@@ -110,7 +108,7 @@ public class AvaliacaoDAO extends InjectEntityDAO<RespostaInstrumento> {
 //            envio = new RespostaInstrumento();
 //            envio.setInstrumentoAvaliativo(instrumento);
 //            participacao = new Participacao();
-//            participacao.setUsuarioId(usuario.usuarioId());
+//            participacao.setAuthUser(entityManager.getReference(AuthUser.class, usuario.usuarioId()));
 //            participacao.setInstrumentoAvaliativo(instrumento);
 //            if (!instrumento.getAnonimo()) participacao.setRespostaInstrumento(envio);
 //        } else {

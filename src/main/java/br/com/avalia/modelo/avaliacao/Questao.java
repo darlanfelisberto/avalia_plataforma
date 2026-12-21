@@ -10,9 +10,13 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import java.io.Serial;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import org.hibernate.annotations.TimeZoneStorage;
 import org.hibernate.annotations.TimeZoneStorageType;
@@ -52,7 +56,19 @@ public class Questao extends Model<UUID> {
     @JoinColumn(name = "conjunto_opcao_id", referencedColumnName = "conjunto_opcao_id", foreignKey = @ForeignKey(name = "fkoy4qeql3nohc8uy7w3v2hl7lc"))
     private ConjuntoOpcao conjuntoOpcao;
 
+    @OneToMany(mappedBy = "questao", fetch = FetchType.LAZY)
+    @OrderBy("ordem ASC")
+    private List<OpcaoQuestao> listOpcaoQuestao = new ArrayList<>();
+
     public Questao() {
+    }
+
+    public List<OpcaoQuestao> getListOpcaoQuestao() {
+        return listOpcaoQuestao;
+    }
+
+    public void setListOpcaoQuestao(List<OpcaoQuestao> listOpcaoQuestao) {
+        this.listOpcaoQuestao = listOpcaoQuestao;
     }
 
     @Override

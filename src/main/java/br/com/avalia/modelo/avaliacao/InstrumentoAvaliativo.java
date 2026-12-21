@@ -75,6 +75,10 @@ public class InstrumentoAvaliativo extends Model<UUID> {
     )
     private Set<TipoEntidade> listTiposEntidadeAvaliada = new LinkedHashSet<>();
 
+    @OneToMany(mappedBy = "instrumentoAvaliativo", fetch = FetchType.LAZY)
+    @OrderBy("ordem ASC, titulo ASC")
+    private List<InstrumentoSessao> listInstrumentoSessao = new ArrayList<>();
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_pessoa", referencedColumnName = "id_pessoa", foreignKey = @ForeignKey(name = "fk_instrumento_avaliativo_criado_por_pessoa"))
     private PessoaSig pessoa;
@@ -197,6 +201,14 @@ public class InstrumentoAvaliativo extends Model<UUID> {
 
     public void setTiposEntidadeAvaliada(Set<TipoEntidade> tiposEntidadeAvaliada) {
         this.listTiposEntidadeAvaliada = tiposEntidadeAvaliada;
+    }
+
+    public List<InstrumentoSessao> getListInstrumentoSessao() {
+        return listInstrumentoSessao;
+    }
+
+    public void setListInstrumentoSessao(List<InstrumentoSessao> listInstrumentoSessao) {
+        this.listInstrumentoSessao = listInstrumentoSessao;
     }
 
     public PessoaSig getPessoa() {

@@ -46,13 +46,26 @@ public final class ValidarCadastroInstrumento {
                     var dados = novo();
                     invalido(() -> dao.gravar(dados, "RASCUNHO", null, Set.of()));
                     invalido(() -> dao.gravar(dados, "RASCUNHO", null, Set.of(new TipoEntidade())));
+                    validarOpcoesDoConjunto(session);
                     var avaliaveis = dao.tiposAvaliados();
                     validarPermissoes(session, dao);
                     var avaliados = Set.of(avaliaveis.get(0), avaliaveis.get(1));
                     var instrumento = dao.gravar(dados, "RASCUNHO", null, avaliados);
                     id = instrumento.getId();
                     check(id!=null && dados.getId()==null, "ID deve ser atribuído só ao resultado persistido");
+                    var usuario = session.createQuery("from AuthUser u where u.inativo = false",
+                            br.com.feliva.auth.models.AuthUser.class).setMaxResults(1).getSingleResult();
+                    var participacao = new Participacao(usuario, instrumento);
+                    session.persist(participacao);
+                    session.flush();
                     session.clear();
+                    var registrada = session.createQuery("""
+                            select p from Participacao p join fetch p.authUser
+                            where p.participacaoId = :id and p.authUser.authUserId = :usuario
+                            """, Participacao.class).setParameter("id", participacao.getId())
+                            .setParameter("usuario", usuario.getMMId()).getSingleResult();
+                    check(registrada.getAuthUser().getMMId().equals(usuario.getMMId()),
+                            "Participação deve recuperar o usuário autenticado");
                     var salvo = dao.buscar(id);
                     check(Set.copyOf(dao.avaliadosDoInstrumento(id)).equals(avaliados), "Tipos avaliados do instrumento");
                     check(salvo!=null && salvo.getStatus().getCodigo().equals("RASCUNHO"), "Gravação de instrumento");
@@ -66,8 +79,20 @@ public final class ValidarCadastroInstrumento {
                     var sessao = new InstrumentoSessao(); sessao.setTitulo("Sessão de teste"); sessao.setOrdem(1); sessao.setTipo("SESSAO");
                     invalido(() -> dao.gravarSessao(null, sessao));
                     var salva = dao.gravarSessao(id, sessao);
-                    UUID sessaoId = salva.getId(); session.clear();
-                    check(dao.sessoes(id).size()==1, "Sessão vinculada ao instrumento");
+                    UUID sessaoId = salva.getId();
+                    var segunda = new InstrumentoSessao();
+                    segunda.setTitulo("Segunda sessão");
+                    segunda.setOrdem(2);
+                    segunda.setTipo("SESSAO");
+                    var segundaId = dao.gravarSessao(id, segunda).getId();
+                    session.flush();
+                    session.clear();
+                    var recarregado = dao.buscar(id);
+                    var sessoes = recarregado.getListInstrumentoSessao();
+                    check(sessoes.stream().map(InstrumentoSessao::getId).toList().equals(List.of(sessaoId, segundaId)),
+                            "Sessões do instrumento na ordem do cadastro");
+                    check(sessoes.stream().allMatch(s -> s.getInstrumentoAvaliativo() == recarregado),
+                            "Vínculo bidirecional das sessões");
                     var questao = new SessaoQuestao(); var q = new Questao(); q.setEnunciado("Como você avalia?"); q.setTipo("DESCRITIVA");
                     questao.setQuestao(q); questao.setOrdem(1); questao.setObrigatoria(true); questao.setPeso(new BigDecimal("1.50"));
                     invalido(() -> dao.gravarQuestao(id, null, questao, null));
@@ -75,6 +100,14 @@ public final class ValidarCadastroInstrumento {
                     invalido(() -> dao.gravarQuestao(outra.getId(), sessaoId, questao, null));
                     var vinculada = dao.gravarQuestao(id, sessaoId, questao, null);
                     UUID vinculoId = vinculada.getId(); session.clear();
+                    var sessaoLida = session.find(InstrumentoSessao.class, sessaoId);
+                    var vinculos = sessaoLida.getListSessaoQuestao();
+                    check(vinculos.size() == 1 && vinculos.getFirst().getId().equals(vinculoId)
+                            && vinculos.getFirst().getInstrumentoSessao() == sessaoLida
+                            && vinculos.getFirst().getQuestao().getEnunciado().equals(q.getEnunciado()),
+                            "Sessão deve recuperar a questão pelo vínculo bidirecional");
+                    check(session.find(InstrumentoSessao.class, segundaId).getListSessaoQuestao().isEmpty(),
+                            "Outra sessão não deve listar a questão");
                     var lista = dao.questoes(id, sessaoId);
                     check(lista.getFirst().getQuestao().getAlinhamento()==2, "Alinhamento padrão deve ser horizontal");
                     check(dao.questoesDoInstrumento(id).size()==1
@@ -96,6 +129,11 @@ public final class ValidarCadastroInstrumento {
                     var comOpcoes = dao.gravarQuestao(id, sessaoId, editar, null, java.util.List.of(a,b));
                     UUID questaoId = comOpcoes.getQuestao().getId(); session.clear();
                     check(dao.opcoes(questaoId).size()==2, "Opções devem ser gravadas com a questão");
+                    var questaoLida = session.find(Questao.class, questaoId);
+                    check(dao.opcoes(questaoId).equals(questaoLida.getListOpcaoQuestao()),
+                            "A lista da questão deve seguir a ordem das opções do cadastro");
+                    check(questaoLida.getListOpcaoQuestao().stream().allMatch(o -> o.getQuestao() == questaoLida),
+                            "Cada opção deve referenciar a própria questão");
                     check(dao.opcoesDoInstrumento(id).size()==2 && dao.opcoesDoInstrumento(outra.getId()).isEmpty(),
                             "Visualização deve carregar apenas as opções do instrumento");
                     check(dao.opcoes(questaoId).getFirst().getTexto().equals("Não"), "Ordem informada deve ser preservada");
@@ -107,9 +145,13 @@ public final class ValidarCadastroInstrumento {
                     var c = new OpcaoQuestao(); c.setTexto("Indiferente"); c.setOrdem(3);
                     dao.gravarQuestao(id, sessaoId, editar, null, java.util.List.of(existentes.getFirst(),c)); session.clear();
                     check(dao.opcoes(questaoId).size()==2 && dao.opcoes(questaoId).getFirst().getTexto().equals("Concordo"), "Edição e remoção de alternativas");
+                    check(dao.opcoes(questaoId).equals(session.find(Questao.class, questaoId).getListOpcaoQuestao()),
+                            "A lista recarregada deve refletir a edição e a remoção de opções");
                     invalido(() -> dao.removerQuestaoDaSessao(outra.getId(), sessaoId, vinculoId));
                     dao.removerQuestaoDaSessao(id, sessaoId, vinculoId); session.clear();
                     check(dao.questoes(id, sessaoId).isEmpty(), "Remoção deve retirar o vínculo da sessão");
+                    check(session.find(InstrumentoSessao.class, sessaoId).getListSessaoQuestao().isEmpty(),
+                            "Lista da sessão recarregada deve refletir a remoção");
                     check(session.find(Questao.class, questaoId)!=null && dao.opcoes(questaoId).size()==2,
                             "Remoção da sessão deve preservar a questão e suas opções");
                     var periodoInvalido = novo(); periodoInvalido.setFimAplicacao(periodoInvalido.getInicioAplicacao());
@@ -122,6 +164,29 @@ public final class ValidarCadastroInstrumento {
                 System.out.println("Rollback confirmado: nenhum instrumento de teste mantido na base.");
             }
         } finally { StandardServiceRegistryBuilder.destroy(registry); }
+    }
+
+    private static void validarOpcoesDoConjunto(Session session) {
+        var conjunto = new ConjuntoOpcao();
+        conjunto.setNome("Escala de teste " + UUID.randomUUID());
+        conjunto.setExclusivo(false);
+        session.persist(conjunto);
+        for (int ordem : List.of(2, 1)) {
+            var opcao = new OpcaoQuestao();
+            opcao.setConjuntoOpcao(conjunto);
+            opcao.setOrdem(ordem);
+            opcao.setTexto("Nível " + ordem);
+            opcao.setCorreta(false);
+            session.persist(opcao);
+        }
+        session.flush();
+        session.clear();
+        var escala = session.find(ConjuntoOpcao.class, conjunto.getId());
+        var opcoes = escala.getListOpcaoQuestao();
+        check(opcoes.stream().map(OpcaoQuestao::getOrdem).toList().equals(List.of(1, 2)),
+                "A escala deve listar as opções em ordem mesmo sem questão vinculada");
+        check(opcoes.stream().allMatch(o -> o.getConjuntoOpcao() == escala && o.getQuestao() == null),
+                "Cada opção deve referenciar o conjunto correto");
     }
 
     private static void validarPermissoes(Session session, InstrumentoCadastroDAO cadastro) {
