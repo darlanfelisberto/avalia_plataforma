@@ -41,7 +41,7 @@ public class ResponderAvaliacaoBean implements Serializable {
         }
         instrumento = instrumentoAvaliativoDAO.findInstrumentosById(id);
         participacao = disponivel.participacao();
-        if (participacao == null) {
+        if (participacao == null || participacao.getRespostaInstrumento() == null) {
             this.resposta = new RespostaInstrumento(instrumento);
         } else {
             resposta = participacao.getRespostaInstrumento();

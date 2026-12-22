@@ -42,7 +42,7 @@ public class AvaliacaoDAO extends InjectEntityDAO<RespostaInstrumento> {
                where (:id is null or i.instrumentoAvaliativoId = :id)
                and i.status.codigo = 'PUBLICADO'
                and i.inicioAplicacao <= :agora and :agora < i.fimAplicacao
-               and (p is null or (i.permiteEdicao = true and i.anonimo = false and p.respostaInstrumento is not null))
+               and (p is null or (i.permiteEdicao = true and i.anonimo = false))
                and exists (
                    select 1
                    from InstrumentoAvaliativo i2
@@ -76,23 +76,29 @@ public class AvaliacaoDAO extends InjectEntityDAO<RespostaInstrumento> {
             throw new IllegalArgumentException("Avaliação indisponível ou alterada. Consulte a lista de avaliações.");
         }
         var participacao = atual.participacao();
-        if (!Objects.equals(participacao, anterior) || (participacao != null &&
-                (!participacao.getRegistradaEm().isEqual(anterior.getRegistradaEm())
-                 || !participacao.getRespostaInstrumento().equals(resposta)))) {
+        var envio = participacao == null ? null : participacao.getRespostaInstrumento();
+        if (!Objects.equals(participacao, anterior)
+                || (participacao != null && !participacao.getRegistradaEm().isEqual(anterior.getRegistradaEm()))
+                || !Objects.equals(envio == null ? null : envio.getId(), resposta.getId())) {
             throw new IllegalArgumentException("A resposta mudou. Abra a avaliação novamente.");
         }
 
         var linhas = validar(exibido, resposta.getRespostas());
-        var envio = participacao == null ? new RespostaInstrumento(atual.instrumento()) : participacao.getRespostaInstrumento();
+        boolean novoEnvio = envio == null;
+        if (novoEnvio) {
+            envio = new RespostaInstrumento(atual.instrumento());
+        } else {
+            entityManager.createQuery("delete from RespostaQuestao r where r.respostaInstrumento = :envio")
+                    .setParameter("envio", envio).executeUpdate();
+        }
         envio.setStatus("ENVIADA");
         envio.setDataEnvio(LocalDate.now(ZoneId.of("America/Sao_Paulo")));
+        if (novoEnvio) entityManager.persist(envio);
         if (participacao == null) {
-            entityManager.persist(envio);
             entityManager.persist(new Participacao(usuario, atual.instrumento(), envio));
         } else {
             participacao.setRegistradaEm(OffsetDateTime.now());
-            entityManager.createQuery("delete from RespostaQuestao r where r.respostaInstrumento = :envio")
-                    .setParameter("envio", envio).executeUpdate();
+            if (novoEnvio) participacao.setRespostaInstrumento(envio);
         }
         for (var linha : linhas) {
             linha.setRespostaInstrumento(envio);
