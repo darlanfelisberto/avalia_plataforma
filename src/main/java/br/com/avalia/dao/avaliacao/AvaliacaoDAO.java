@@ -3,6 +3,7 @@ package br.com.avalia.dao.avaliacao;
 import br.com.avalia.dao.InjectEntityDAO;
 import br.com.avalia.modelo.avaliacao.*;
 import br.com.feliva.auth.models.AuthUser;
+import com.google.common.collect.ListMultimap;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.LockModeType;
@@ -41,7 +42,7 @@ public class AvaliacaoDAO extends InjectEntityDAO<RespostaInstrumento> {
                where (:id is null or i.instrumentoAvaliativoId = :id)
                and i.status.codigo = 'PUBLICADO'
                and i.inicioAplicacao <= :agora and :agora < i.fimAplicacao
-               and (p is null or i.permiteEdicao = true)
+               and (p is null or (i.permiteEdicao = true and i.anonimo = false and p.respostaInstrumento is not null))
                and exists (
                    select 1
                    from InstrumentoAvaliativo i2
@@ -99,7 +100,7 @@ public class AvaliacaoDAO extends InjectEntityDAO<RespostaInstrumento> {
         }
     }
 
-    private List<RespostaQuestao> validar(InstrumentoAvaliativo instrumento, Map<UUID, RespostaQuestao> itens) {
+    private List<RespostaQuestao> validar(InstrumentoAvaliativo instrumento, ListMultimap<UUID, RespostaQuestao> itens) {
         var id = instrumento.getId();
         var exibidos = instrumento.getListInstrumentoSessao().stream()
                 .flatMap(s -> s.getListSessaoQuestao().stream())
@@ -111,15 +112,19 @@ public class AvaliacaoDAO extends InjectEntityDAO<RespostaInstrumento> {
         var respostas = new ArrayList<RespostaQuestao>();
         for (var vinculo : vinculos) {
             var questao = vinculo.getQuestao();
-            var item = itens.get(questao.getId());
+            var linhas = itens.get(questao.getId());
             var anterior = exibidos.get(vinculo.getId());
-            if (item == null || !questao.equals(anterior)
+            if (linhas.isEmpty() || !questao.equals(anterior)
                     || !questao.getTipo().equals(anterior.getTipo()) || !questao.getEnunciado().equals(anterior.getEnunciado())) {
                 throw new IllegalArgumentException(alterada);
             }
             int antes = respostas.size();
             var tipo = TipoQuestaoId.valueOf(questao.getTipo());
+            if (tipo != TipoQuestaoId.MULTIPLA_ESCOLHA && linhas.size() != 1) {
+                throw new IllegalArgumentException(alterada);
+            }
             if (tipo == TipoQuestaoId.DESCRITIVA) {
+                var item = linhas.getFirst();
                 if (item.getTexto() != null && !item.getTexto().isBlank()) {
                     var resposta = new RespostaQuestao();
                     resposta.setQuestao(questao);
@@ -127,10 +132,8 @@ public class AvaliacaoDAO extends InjectEntityDAO<RespostaInstrumento> {
                     respostas.add(resposta);
                 }
             } else {
-                Set<OpcaoQuestao> marcadas = item.getEscolhas();
-                if (tipo != TipoQuestaoId.MULTIPLA_ESCOLHA) {
-                    marcadas = item.getOpcaoQuestao() == null ? Set.of() : Set.of(item.getOpcaoQuestao());
-                }
+                var marcadas = linhas.stream().map(RespostaQuestao::getOpcaoQuestao)
+                        .filter(Objects::nonNull).distinct().toList();
                 var permitidas = opcoes.get(questao.getId());
                 var apresentadas = anterior.getOpcoesDisponiveis();
                 if (!permitidas.equals(apresentadas) || !permitidas.containsAll(marcadas)) {

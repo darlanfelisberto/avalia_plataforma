@@ -23,8 +23,7 @@
                     (responderAvaliacaoBean.instrumento.permiteEdicao ? 'Respostas identificadas. Você pode editá-las até o fim do prazo.' :
                     'Respostas identificadas. O envio é definitivo.')}
                 </p>
-                <av:instrumento id="instrumento" instrumento="#{responderAvaliacaoBean.instrumento}"
-                                respostas="#{responderAvaliacaoBean.resposta.respostas}"/>
+                <av:instrumento id="instrumento" instrumento="#{responderAvaliacaoBean.instrumento}" respostas="#{responderAvaliacaoBean.resposta.respostas}"/>
                 <h:commandButton id="enviar" value="Enviar respostas" action="#{responderAvaliacaoBean.enviar}" styleClass="btn btn-avalia"/>
             </h:form>
         </div>

@@ -2,7 +2,7 @@
               xmlns:cc="jakarta.faces.composite" xmlns:av="jakarta.faces.composite/avaliacao">
     <cc:interface>
         <cc:attribute name="instrumento" required="true" type="br.com.avalia.modelo.avaliacao.InstrumentoAvaliativo"/>
-        <cc:attribute name="respostas" required="true" type="java.util.Map"/>
+        <cc:attribute name="respostas" required="true" type="com.google.common.collect.ListMultimap"/>
     </cc:interface>
     <cc:implementation>
         <div id="#{cc.clientId}">
@@ -10,15 +10,13 @@
                 <section class="instrumento-sessao">
                     <header class="instrumento-sessao-cabecalho">
                         <div>
-                            <span class="instrumento-sessao-ordem">Sessão #{sessao.ordem}</span>
-                            <h2>#{sessao.titulo}</h2>
+                            <h2>#{sessao.ordem} - #{sessao.titulo}</h2>
                             <h:outputText value="#{sessao.descricao}" styleClass="instrumento-sessao-descricao"/>
                         </div>
                     </header>
                     <div class="instrumento-sessao-questoes">
                         <ui:repeat id="itens" value="#{sessao.listSessaoQuestao}" var="vinculo">
-                            <av:resposta id="resposta" vinculo="#{vinculo}"
-                                          value="#{cc.attrs.respostas[vinculo.questao.id]}"/>
+                            <av:questao id="resposta" vinculo="#{vinculo}" value="#{cc.attrs.respostas.get(vinculo.questao.id)}"/>
                         </ui:repeat>
                     </div>
                 </section>

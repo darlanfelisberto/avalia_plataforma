@@ -12,9 +12,6 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.io.Serial;
-import jakarta.persistence.Transient;
-import java.util.LinkedHashSet;
-import java.util.Set;
 import java.util.UUID;
 
 @Entity
@@ -43,13 +40,6 @@ public class RespostaQuestao extends Model<UUID> {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "questao_id", referencedColumnName = "questao_id", foreignKey = @ForeignKey(name = "resposta_questao_questao_fk"))
     private Questao questao;
-
-    // No formulário, cada questão agrupa as opções que o banco armazena em linhas distintas.
-    @Transient
-    private Set<OpcaoQuestao> escolhas = new LinkedHashSet<>();
-
-    public Set<OpcaoQuestao> getEscolhas() { return escolhas; }
-    public void setEscolhas(Set<OpcaoQuestao> escolhas) { this.escolhas = escolhas; }
 
     public RespostaQuestao() {
     }

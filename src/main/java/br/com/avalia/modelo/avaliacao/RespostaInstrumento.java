@@ -1,6 +1,8 @@
 package br.com.avalia.modelo.avaliacao;
 
 import br.com.avalia.modelo.Model;
+import com.google.common.collect.ArrayListMultimap;
+import com.google.common.collect.ListMultimap;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -14,8 +16,6 @@ import jakarta.persistence.Table;
 import java.io.Serial;
 import java.time.LocalDate;
 import jakarta.persistence.Transient;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.UUID;
 
 @Entity
@@ -41,9 +41,16 @@ public class RespostaInstrumento extends Model<UUID> {
     private InstrumentoAvaliativo instrumentoAvaliativo;
 
     @Transient
-    private final Map<UUID, RespostaQuestao> respostas = new HashMap<>();
+    private final ListMultimap<UUID, RespostaQuestao> respostas = ArrayListMultimap.create();
 
-    public Map<UUID, RespostaQuestao> getRespostas() {
+    public RespostaInstrumento() {
+    }
+
+    public RespostaInstrumento(InstrumentoAvaliativo instrumentoAvaliativo) {
+        this.instrumentoAvaliativo = instrumentoAvaliativo;
+    }
+
+    public ListMultimap<UUID, RespostaQuestao> getRespostas() {
         return respostas;
     }
 
@@ -51,18 +58,16 @@ public class RespostaInstrumento extends Model<UUID> {
         for (var sessao : instrumento.getListInstrumentoSessao()) {
             for (var vinculo : sessao.getListSessaoQuestao()) {
                 var questao = vinculo.getQuestao();
-                var item = respostas.computeIfAbsent(questao.getId(), id -> new RespostaQuestao());
-                item.setQuestao(questao);
-                item.setRespostaInstrumento(this);
+                var linhas = respostas.get(questao.getId());
+                if (linhas.isEmpty()) {
+                    linhas.add(new RespostaQuestao());
+                }
+                for (var linha : linhas) {
+                    linha.setQuestao(questao);
+                    linha.setRespostaInstrumento(this);
+                }
             }
         }
-    }
-
-    public RespostaInstrumento() {
-    }
-
-    public RespostaInstrumento(InstrumentoAvaliativo instrumentoAvaliativo) {
-        this.instrumentoAvaliativo = instrumentoAvaliativo;
     }
 
     @Override
