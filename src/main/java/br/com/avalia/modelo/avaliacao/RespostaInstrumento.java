@@ -13,6 +13,9 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.io.Serial;
 import java.time.LocalDate;
+import jakarta.persistence.Transient;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 
 @Entity
@@ -36,6 +39,24 @@ public class RespostaInstrumento extends Model<UUID> {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "instrumento_avaliativo_id", referencedColumnName = "instrumento_avaliativo_id", nullable = false, foreignKey = @ForeignKey(name = "fkqxn7fslsi73nfv2sfd8ne9e0k"))
     private InstrumentoAvaliativo instrumentoAvaliativo;
+
+    @Transient
+    private final Map<UUID, RespostaQuestao> respostas = new HashMap<>();
+
+    public Map<UUID, RespostaQuestao> getRespostas() {
+        return respostas;
+    }
+
+    public void prepararRespostas(InstrumentoAvaliativo instrumento) {
+        for (var sessao : instrumento.getListInstrumentoSessao()) {
+            for (var vinculo : sessao.getListSessaoQuestao()) {
+                var questao = vinculo.getQuestao();
+                var item = respostas.computeIfAbsent(questao.getId(), id -> new RespostaQuestao());
+                item.setQuestao(questao);
+                item.setRespostaInstrumento(this);
+            }
+        }
+    }
 
     public RespostaInstrumento() {
     }

@@ -90,17 +90,16 @@ public class InstrumentoAvaliativoDAO extends DataTableDAO<InstrumentoAvaliativo
 
         this.entityManager.createQuery("""
                     select distinct c from ConjuntoOpcao c
-                    left join fetch c.listOpcaoQuestao loq
-                    where c.exclusivo = true and exists (
+                    left join fetch c.listOpcaoQuestao
+                    where exists (
                         select 1 from SessaoQuestao sq
-                        where sq.questao.conjuntoOpcao = c
+                        where sq.questao.tipo = 'ESCALAS' and sq.questao.conjuntoOpcao = c
                         and sq.instrumentoSessao.instrumentoAvaliativo.instrumentoAvaliativoId = :id
                     )
                 """, ConjuntoOpcao.class)
                 .setParameter("id", id)
                 .getResultList();
 
-        //carrega conjunto de opçoes reutilizaveis
         this.entityManager.createQuery("""
                     select distinct s from InstrumentoSessao s
                     left join fetch s.listSessaoQuestao lsq
@@ -111,23 +110,14 @@ public class InstrumentoAvaliativoDAO extends DataTableDAO<InstrumentoAvaliativo
                 .setParameter("id", id)
                 .getResultList();
 
-        //carega opçoes exclusivas
         this.entityManager.createQuery("""
-                    select distinct q from InstrumentoSessao s
-                    left join  s.listSessaoQuestao lsq
-                    left join lsq.questao q
-                    left join fetch q.listOpcaoQuestao loq
-                    where s.instrumentoAvaliativo.instrumentoAvaliativoId = :id
+                    select distinct q from SessaoQuestao sq
+                    join sq.questao q
+                    left join fetch q.listOpcaoQuestao
+                    where sq.instrumentoSessao.instrumentoAvaliativo.instrumentoAvaliativoId = :id
                 """, Questao.class)
                 .setParameter("id", id)
                 .getResultList();
-
-        this.entityManager.createQuery("""
-                    select distinct i from InstrumentoAvaliativo i
-                    where i.instrumentoAvaliativoId = :id
-                """, InstrumentoAvaliativo.class)
-                .setParameter("id", id)
-                .getSingleResult();
 
         return instrumento;
     }

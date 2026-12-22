@@ -1,0 +1,28 @@
+<ui:component xmlns:ui="jakarta.faces.facelets" xmlns:h="jakarta.faces.html"
+              xmlns:cc="jakarta.faces.composite" xmlns:av="jakarta.faces.composite/avaliacao">
+    <cc:interface>
+        <cc:attribute name="instrumento" required="true" type="br.com.avalia.modelo.avaliacao.InstrumentoAvaliativo"/>
+        <cc:attribute name="respostas" required="true" type="java.util.Map"/>
+    </cc:interface>
+    <cc:implementation>
+        <div id="#{cc.clientId}">
+            <ui:repeat id="sessoes" value="#{cc.attrs.instrumento.listInstrumentoSessao}" var="sessao">
+                <section class="instrumento-sessao">
+                    <header class="instrumento-sessao-cabecalho">
+                        <div>
+                            <span class="instrumento-sessao-ordem">Sessão #{sessao.ordem}</span>
+                            <h2>#{sessao.titulo}</h2>
+                            <h:outputText value="#{sessao.descricao}" styleClass="instrumento-sessao-descricao"/>
+                        </div>
+                    </header>
+                    <div class="instrumento-sessao-questoes">
+                        <ui:repeat id="itens" value="#{sessao.listSessaoQuestao}" var="vinculo">
+                            <av:resposta id="resposta" vinculo="#{vinculo}"
+                                          value="#{cc.attrs.respostas[vinculo.questao.id]}"/>
+                        </ui:repeat>
+                    </div>
+                </section>
+            </ui:repeat>
+        </div>
+    </cc:implementation>
+</ui:component>

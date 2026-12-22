@@ -55,7 +55,7 @@ public final class ValidarCadastroInstrumento {
                     check(id!=null && dados.getId()==null, "ID deve ser atribuído só ao resultado persistido");
                     var usuario = session.createQuery("from AuthUser u where u.inativo = false",
                             br.com.feliva.auth.models.AuthUser.class).setMaxResults(1).getSingleResult();
-                    var participacao = new Participacao(usuario, instrumento);
+                    var participacao = new Participacao(usuario, instrumento, null);
                     session.persist(participacao);
                     session.flush();
                     session.clear();

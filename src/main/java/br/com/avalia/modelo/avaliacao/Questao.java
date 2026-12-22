@@ -63,6 +63,11 @@ public class Questao extends Model<UUID> {
     public Questao() {
     }
 
+    public List<OpcaoQuestao> getOpcoesDisponiveis() {
+        return "ESCALAS".equals(tipo) && conjuntoOpcao != null
+                ? conjuntoOpcao.getListOpcaoQuestao() : listOpcaoQuestao;
+    }
+
     public List<OpcaoQuestao> getListOpcaoQuestao() {
         return listOpcaoQuestao;
     }

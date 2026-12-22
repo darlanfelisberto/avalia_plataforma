@@ -23,22 +23,8 @@
                     (responderAvaliacaoBean.instrumento.permiteEdicao ? 'Respostas identificadas. Você pode editá-las até o fim do prazo.' :
                     'Respostas identificadas. O envio é definitivo.')}
                 </p>
-                <ui:repeat id="sessoes" value="#{responderAvaliacaoBean.sessoes}" var="sessao">
-                    <section class="instrumento-sessao">
-                        <header class="instrumento-sessao-cabecalho">
-                            <div>
-                                <span class="instrumento-sessao-ordem">Sessão #{sessao.ordem}</span>
-                                <h2>#{sessao.titulo}</h2>
-                                <h:outputText value="#{sessao.descricao}" styleClass="instrumento-sessao-descricao"/>
-                            </div>
-                        </header>
-                        <div class="instrumento-sessao-questoes">
-                            <ui:repeat id="itens" value="#{responderAvaliacaoBean.porSessao[sessao]}" var="item">
-                                <av:resposta id="resposta" value="#{item}"/>
-                            </ui:repeat>
-                        </div>
-                    </section>
-                </ui:repeat>
+                <av:instrumento id="instrumento" instrumento="#{responderAvaliacaoBean.instrumento}"
+                                respostas="#{responderAvaliacaoBean.resposta.respostas}"/>
                 <h:commandButton id="enviar" value="Enviar respostas" action="#{responderAvaliacaoBean.enviar}" styleClass="btn btn-avalia"/>
             </h:form>
         </div>

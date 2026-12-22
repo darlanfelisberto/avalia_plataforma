@@ -13,6 +13,7 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @RequestScoped
 public class AvaliacaoDAO extends InjectEntityDAO<RespostaInstrumento> {
@@ -25,14 +26,22 @@ public class AvaliacaoDAO extends InjectEntityDAO<RespostaInstrumento> {
     public record Avaliacao(InstrumentoAvaliativo instrumento, Participacao participacao) implements Serializable {}
 
     public List<Avaliacao> listDisponiveis(AuthUser usuario) {
-        // Um mesmo perfil do usuário precisa ter permissão para todos os alvos.
-        try {
-            return entityManager.createQuery("""
+        return consultar(usuario, null);
+    }
+
+    public Avaliacao disponivel(AuthUser usuario, UUID id) {
+        return consultar(usuario, Objects.requireNonNull(id)).stream().findFirst().orElse(null);
+    }
+
+    private List<Avaliacao> consultar(AuthUser usuario, UUID id) {
+        return entityManager.createQuery("""
                select i, p from InstrumentoAvaliativo i
                left join Participacao p on p.instrumentoAvaliativo = i and p.authUser.authUserId = :usuario
-               where i.status.codigo = 'PUBLICADO'
+               left join fetch p.respostaInstrumento
+               where (:id is null or i.instrumentoAvaliativoId = :id)
+               and i.status.codigo = 'PUBLICADO'
                and i.inicioAplicacao <= :agora and :agora < i.fimAplicacao
-               and (p is null or (i.permiteEdicao = true and i.anonimo = false))
+               and (p is null or i.permiteEdicao = true)
                and exists (
                    select 1
                    from InstrumentoAvaliativo i2
@@ -48,99 +57,63 @@ public class AvaliacaoDAO extends InjectEntityDAO<RespostaInstrumento> {
                )
                order by i.fimAplicacao, i.titulo
                 """, Object[].class)
+                .setParameter("id", id)
                 .setParameter("usuario", usuario.getMMId())
                 .setParameter("agora", OffsetDateTime.now())
                 .getResultList().stream()
                 .map(row -> new Avaliacao((InstrumentoAvaliativo) row[0], (Participacao) row[1]))
                 .toList();
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-        return null;
-    }
-
-    public List<ItemResposta>  montarFormulario(Avaliacao avaliacao) {
-        var id = avaliacao.instrumento().getId();
-        var vinculos = cadastro.questoesDoInstrumento(id);
-        var opcoes = cadastro.opcoesPorQuestao(id, vinculos);
-        var itens = vinculos.stream()
-                .map(v -> new ItemResposta(v, opcoes.get(v.getQuestao().getId()))).toList();
-        if (avaliacao.participacao() != null) {
-            var respostas = entityManager.createQuery("""
-                    select r from RespostaQuestao r join fetch r.questao left join fetch r.opcaoQuestao
-                    where r.respostaInstrumento = :resposta
-                    """, RespostaQuestao.class)
-                    .setParameter("resposta", avaliacao.participacao().getRespostaInstrumento()).getResultList();
-            var porQuestao = new HashMap<Questao, ItemResposta>();
-            itens.forEach(item -> porQuestao.put(item.getVinculo().getQuestao(), item));
-            for (var resposta : respostas) {
-                var item = porQuestao.get(resposta.getQuestao());
-                if (item == null) continue;
-                var opcao = resposta.getOpcaoQuestao();
-                if (opcao == null) item.setTexto(resposta.getTexto());
-                else if ("MULTIPLA_ESCOLHA".equals(resposta.getQuestao().getTipo())) item.getEscolhas().add(opcao);
-                else item.setEscolha(opcao);
-            }
-        }
-        return itens;
     }
 
     @Transactional
-    public void enviar(Avaliacao exibida, List<ItemResposta> itens) {
-//        UUID id = exibida.instrumento().getId();
-//        var usuario = usuarioLogado.getRespondente();
-//        // Serializa o envio e a revalidação para impedir duas participações simultâneas.
-//        entityManager.find(InstrumentoAvaliativo.class, id, LockModeType.PESSIMISTIC_WRITE);
-//        var atual = consultar(usuario, id).stream().findFirst()
-//                .orElseThrow(() -> new IllegalArgumentException("Esta avaliação já foi enviada ou está indisponível."));
-//        var participacao = atual.participacao();
-//        if (!Objects.equals(participacao, exibida.participacao())
-//                || (participacao != null && !participacao.getRegistradaEm().isEqual(exibida.participacao().getRegistradaEm()))) {
-//            throw new IllegalArgumentException("A resposta foi alterada em outra página. Abra a avaliação novamente.");
-//        }
-//        var instrumento = atual.instrumento();
-//        if (!Objects.equals(instrumento.getAnonimo(), exibida.instrumento().getAnonimo())) {
-//            throw new IllegalArgumentException("O anonimato da avaliação mudou. Abra a avaliação novamente.");
-//        }
-//        var respostas = validar(id, itens);
-//        RespostaInstrumento envio;
-//        if (participacao == null) {
-//            envio = new RespostaInstrumento();
-//            envio.setInstrumentoAvaliativo(instrumento);
-//            participacao = new Participacao();
-//            participacao.setAuthUser(entityManager.getReference(AuthUser.class, usuario.usuarioId()));
-//            participacao.setInstrumentoAvaliativo(instrumento);
-//            if (!instrumento.getAnonimo()) participacao.setRespostaInstrumento(envio);
-//        } else {
-//            envio = participacao.getRespostaInstrumento();
-//            entityManager.createQuery("delete from RespostaQuestao r where r.respostaInstrumento = :envio")
-//                    .setParameter("envio", envio).executeUpdate();
-//        }
-//        envio.setStatus("ENVIADA");
-//        envio.setDataEnvio(LocalDate.now(ZoneId.of("America/Sao_Paulo")));
-//        participacao.setRegistradaEm(OffsetDateTime.now());
-//        if (atual.participacao() == null) {
-//            entityManager.persist(envio);
-//            entityManager.persist(participacao);
-//        }
-//        for (var resposta : respostas) {
-//            resposta.setRespostaInstrumento(envio);
-//            entityManager.persist(resposta);
-//        }
+    public void enviar(AuthUser usuario, InstrumentoAvaliativo exibido, Participacao anterior,
+                       RespostaInstrumento resposta) {
+        var id = exibido.getId();
+        entityManager.find(InstrumentoAvaliativo.class, id, LockModeType.PESSIMISTIC_WRITE);
+        var atual = disponivel(usuario, id);
+        if (atual == null || !Objects.equals(atual.instrumento().getAnonimo(), exibido.getAnonimo())) {
+            throw new IllegalArgumentException("Avaliação indisponível ou alterada. Consulte a lista de avaliações.");
+        }
+        var participacao = atual.participacao();
+        if (!Objects.equals(participacao, anterior) || (participacao != null &&
+                (!participacao.getRegistradaEm().isEqual(anterior.getRegistradaEm())
+                 || !participacao.getRespostaInstrumento().equals(resposta)))) {
+            throw new IllegalArgumentException("A resposta mudou. Abra a avaliação novamente.");
+        }
+
+        var linhas = validar(exibido, resposta.getRespostas());
+        var envio = participacao == null ? new RespostaInstrumento(atual.instrumento()) : participacao.getRespostaInstrumento();
+        envio.setStatus("ENVIADA");
+        envio.setDataEnvio(LocalDate.now(ZoneId.of("America/Sao_Paulo")));
+        if (participacao == null) {
+            entityManager.persist(envio);
+            entityManager.persist(new Participacao(usuario, atual.instrumento(), envio));
+        } else {
+            participacao.setRegistradaEm(OffsetDateTime.now());
+            entityManager.createQuery("delete from RespostaQuestao r where r.respostaInstrumento = :envio")
+                    .setParameter("envio", envio).executeUpdate();
+        }
+        for (var linha : linhas) {
+            linha.setRespostaInstrumento(envio);
+            entityManager.persist(linha);
+        }
     }
 
-    private List<RespostaQuestao> validar(UUID id, List<ItemResposta> itens) {
+    private List<RespostaQuestao> validar(InstrumentoAvaliativo instrumento, Map<UUID, RespostaQuestao> itens) {
+        var id = instrumento.getId();
+        var exibidos = instrumento.getListInstrumentoSessao().stream()
+                .flatMap(s -> s.getListSessaoQuestao().stream())
+                .collect(Collectors.toMap(SessaoQuestao::getId, SessaoQuestao::getQuestao));
         var vinculos = cadastro.questoesDoInstrumento(id);
         var opcoes = cadastro.opcoesPorQuestao(id, vinculos);
         String alterada = "As questões mudaram. Abra a avaliação novamente.";
-        if (vinculos.isEmpty() || vinculos.size() != itens.size()) throw new IllegalArgumentException(alterada);
+        if (vinculos.isEmpty() || vinculos.size() != exibidos.size()) throw new IllegalArgumentException(alterada);
         var respostas = new ArrayList<RespostaQuestao>();
-        for (int posicao = 0; posicao < vinculos.size(); posicao++) {
-            var vinculo = vinculos.get(posicao);
+        for (var vinculo : vinculos) {
             var questao = vinculo.getQuestao();
-            var item = itens.get(posicao);
-            var anterior = item.getVinculo().getQuestao();
-            if (!vinculo.equals(item.getVinculo()) || !questao.equals(anterior)
+            var item = itens.get(questao.getId());
+            var anterior = exibidos.get(vinculo.getId());
+            if (item == null || !questao.equals(anterior)
                     || !questao.getTipo().equals(anterior.getTipo()) || !questao.getEnunciado().equals(anterior.getEnunciado())) {
                 throw new IllegalArgumentException(alterada);
             }
@@ -156,14 +129,15 @@ public class AvaliacaoDAO extends InjectEntityDAO<RespostaInstrumento> {
             } else {
                 Set<OpcaoQuestao> marcadas = item.getEscolhas();
                 if (tipo != TipoQuestaoId.MULTIPLA_ESCOLHA) {
-                    marcadas = item.getEscolha() == null ? Set.of() : Set.of(item.getEscolha());
+                    marcadas = item.getOpcaoQuestao() == null ? Set.of() : Set.of(item.getOpcaoQuestao());
                 }
                 var permitidas = opcoes.get(questao.getId());
-                if (!permitidas.equals(item.getOpcoes()) || !permitidas.containsAll(marcadas)) {
+                var apresentadas = anterior.getOpcoesDisponiveis();
+                if (!permitidas.equals(apresentadas) || !permitidas.containsAll(marcadas)) {
                     throw new IllegalArgumentException(alterada);
                 }
                 for (int i = 0; i < permitidas.size(); i++) {
-                    if (!permitidas.get(i).getTexto().equals(item.getOpcoes().get(i).getTexto())) {
+                    if (!permitidas.get(i).getTexto().equals(apresentadas.get(i).getTexto())) {
                         throw new IllegalArgumentException(alterada);
                     }
                 }

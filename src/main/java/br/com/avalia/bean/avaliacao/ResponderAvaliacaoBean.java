@@ -3,7 +3,6 @@ package br.com.avalia.bean.avaliacao;
 import br.com.avalia.bean.UsuarioBean;
 import br.com.avalia.dao.avaliacao.AvaliacaoDAO;
 import br.com.avalia.dao.avaliacao.InstrumentoAvaliativoDAO;
-import br.com.avalia.dao.avaliacao.ParticipacaoDAO;
 import br.com.avalia.dao.avaliacao.RespostaQuestaoDAO;
 import br.com.avalia.modelo.avaliacao.*;
 import jakarta.faces.view.ViewScoped;
@@ -13,7 +12,7 @@ import org.omnifaces.util.Messages;
 
 import java.io.Serial;
 import java.io.Serializable;
-import java.util.*;
+import java.util.UUID;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -25,57 +24,36 @@ public class ResponderAvaliacaoBean implements Serializable {
     private static final String LISTA = "/avaliacoes?faces-redirect=true";
 
     @Inject private AvaliacaoDAO dao;
-
     @Inject private InstrumentoAvaliativoDAO instrumentoAvaliativoDAO;
-    @Inject
-    private UsuarioBean usuarioBean;
-    @Inject
-    private ParticipacaoDAO participacaoDAO;
-    @Inject
-    private RespostaQuestaoDAO respostaQuestaoDAO;
+    @Inject private UsuarioBean usuarioBean;
+    @Inject private RespostaQuestaoDAO respostaQuestaoDAO;
 
     private UUID id;
-    private AvaliacaoDAO.Avaliacao avaliacao;
-    private List<ItemResposta> itens;
-    private List<InstrumentoSessao> sessoes;
-    private Map<InstrumentoSessao, List<ItemResposta>> porSessao;
-
     private InstrumentoAvaliativo instrumento;
-    private RespostaInstrumento  resposta;
+    private RespostaInstrumento resposta;
     private Participacao participacao;
 
-    private Map<UUID,RespostaQuestao> listRespostaQuestao;
-
     public String carregar() {
-        this.instrumento = this.instrumentoAvaliativoDAO.findInstrumentosById(this.id);
-//        avaliacao = dao.abrir(id);
-
-        this.participacao = this.participacaoDAO.findByUserAndInstrimento(usuarioBean.getUserLogado(),this.instrumento);
-        if(!this.instrumento.getPermiteEdicao()){
-            Messages.addGlobalInfo("Este questionario não permite edição da resposta!");
+        var disponivel = id == null ? null : dao.disponivel(usuarioBean.getUserLogado(), id);
+        if (disponivel == null) {
+            Messages.addGlobalWarn("Esta avaliação já foi enviada ou está indisponível.");
             return LISTA;
         }
-
-        if(this.instrumento.getAnonimo()){
-            Messages.addGlobalInfo("Este questionario é anonimo, após a finalização não sera possivel recuperar suas respostas nem continiar a responder mais tarde");
+        instrumento = instrumentoAvaliativoDAO.findInstrumentosById(id);
+        participacao = disponivel.participacao();
+        if (participacao == null || participacao.getRespostaInstrumento() == null) {
+            resposta = new RespostaInstrumento(instrumento);
+        } else {
+            resposta = participacao.getRespostaInstrumento();
+            resposta.getRespostas().putAll(respostaQuestaoDAO.listRespostaQuestao(resposta));
         }
-
-        if(this.participacao == null){
-            this.resposta = new RespostaInstrumento(this.instrumento);
-            this.participacao = new Participacao(usuarioBean.getUserLogado(),this.instrumento,this.resposta);
-            this.listRespostaQuestao = new HashMap<>();
-//            this.participacaoDAO.salvar(this.participacao);
-        }else{
-            this.resposta = this.participacao.getRespostaInstrumento();
-            this.listRespostaQuestao = this.respostaQuestaoDAO.listRespostaQuestao(this.resposta);
-        }
-
+        resposta.prepararRespostas(instrumento);
         return null;
     }
 
     public String enviar() {
         try {
-            dao.enviar(avaliacao, itens);
+            dao.enviar(usuarioBean.getUserLogado(), instrumento, participacao, resposta);
             Messages.addFlashGlobalInfo("Respostas enviadas com sucesso.");
             return LISTA;
         } catch (IllegalArgumentException e) {
@@ -89,7 +67,6 @@ public class ResponderAvaliacaoBean implements Serializable {
 
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
-    public InstrumentoAvaliativo getInstrumento() { return avaliacao == null ? null : avaliacao.instrumento(); }
-    public List<InstrumentoSessao> getSessoes() { return sessoes; }
-    public Map<InstrumentoSessao, List<ItemResposta>> getPorSessao() { return porSessao; }
+    public InstrumentoAvaliativo getInstrumento() { return instrumento; }
+    public RespostaInstrumento getResposta() { return resposta; }
 }
