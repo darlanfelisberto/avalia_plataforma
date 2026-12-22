@@ -6,7 +6,8 @@
     </cc:interface>
     <cc:implementation>
         <fieldset class="resposta-questao #{cc.attrs.vinculo.questao.alinhamento eq 1 ? 'vertical' : 'horizontal'}">
-            <legend>#{cc.attrs.vinculo.ordem}. #{cc.attrs.vinculo.questao.enunciado}
+            <legend>
+                <span>#{cc.attrs.vinculo.ordem}. #{cc.attrs.vinculo.questao.enunciado}</span>
                 <h:outputText rendered="#{cc.attrs.vinculo.obrigatoria}" value="*" styleClass="obrigatoria"/>
             </legend>
             <ui:fragment rendered="#{cc.attrs.vinculo.questao.tipo eq 'DESCRITIVA'}">

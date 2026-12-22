@@ -1,6 +1,6 @@
 .avaliacoes { max-width: 960px; margin: 0 auto; overflow-wrap: anywhere; }
 .avaliacoes h1 { margin: 0 0 22px; font-size: clamp(22px, 3vw, 28px); font-weight: 650; letter-spacing: -.6px; }
-.avaliacoes h2 { margin: 6px 0; font-size: 18px; font-weight: 600; line-height: 1.4; }
+.avaliacoes h2 { margin: 0; font-size: 18px; font-weight: 600; line-height: 1.4; }
 .avaliacoes .btn-avalia { font-size: 14px; min-height: 44px; flex-shrink: 0; }
 .avaliacao-card, .avaliacoes-vazio, .permissoes-form {
     background: #fff;
