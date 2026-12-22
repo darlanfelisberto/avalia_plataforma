@@ -49,9 +49,11 @@ public class Participacao extends Model<UUID> {
     public Participacao() {
     }
 
-    public Participacao(AuthUser authUser, InstrumentoAvaliativo instrumentoAvaliativo) {
+    public Participacao(AuthUser authUser, InstrumentoAvaliativo instrumentoAvaliativo,RespostaInstrumento respostaInstrumento) {
         this.authUser = authUser;
         this.instrumentoAvaliativo = instrumentoAvaliativo;
+        if(!instrumentoAvaliativo.getAnonimo())
+            this.respostaInstrumento = respostaInstrumento;
         this.registradaEm = OffsetDateTime.now();
     }
 

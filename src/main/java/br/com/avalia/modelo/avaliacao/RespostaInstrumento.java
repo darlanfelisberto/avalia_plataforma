@@ -40,6 +40,10 @@ public class RespostaInstrumento extends Model<UUID> {
     public RespostaInstrumento() {
     }
 
+    public RespostaInstrumento(InstrumentoAvaliativo instrumentoAvaliativo) {
+        this.instrumentoAvaliativo = instrumentoAvaliativo;
+    }
+
     @Override
     public UUID getId() {
         return respostaInstrumentoId;

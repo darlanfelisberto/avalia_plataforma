@@ -4,10 +4,8 @@ import br.com.avalia.bean.UsuarioBean;
 import br.com.avalia.dao.avaliacao.AvaliacaoDAO;
 import br.com.avalia.dao.avaliacao.InstrumentoAvaliativoDAO;
 import br.com.avalia.dao.avaliacao.ParticipacaoDAO;
-import br.com.avalia.modelo.avaliacao.InstrumentoAvaliativo;
-import br.com.avalia.modelo.avaliacao.InstrumentoSessao;
-import br.com.avalia.modelo.avaliacao.ItemResposta;
-import br.com.avalia.modelo.avaliacao.Participacao;
+import br.com.avalia.dao.avaliacao.RespostaQuestaoDAO;
+import br.com.avalia.modelo.avaliacao.*;
 import jakarta.faces.view.ViewScoped;
 import jakarta.inject.Inject;
 import jakarta.inject.Named;
@@ -33,6 +31,8 @@ public class ResponderAvaliacaoBean implements Serializable {
     private UsuarioBean usuarioBean;
     @Inject
     private ParticipacaoDAO participacaoDAO;
+    @Inject
+    private RespostaQuestaoDAO respostaQuestaoDAO;
 
     private UUID id;
     private AvaliacaoDAO.Avaliacao avaliacao;
@@ -41,24 +41,35 @@ public class ResponderAvaliacaoBean implements Serializable {
     private Map<InstrumentoSessao, List<ItemResposta>> porSessao;
 
     private InstrumentoAvaliativo instrumento;
+    private RespostaInstrumento  resposta;
+    private Participacao participacao;
+
+    private Map<UUID,RespostaQuestao> listRespostaQuestao;
 
     public String carregar() {
         this.instrumento = this.instrumentoAvaliativoDAO.findInstrumentosById(this.id);
 //        avaliacao = dao.abrir(id);
 
-        Participacao p = this.participacaoDAO.findByUserAndInstrimento(usuarioBean.getUserLogado(),this.instrumento);
-        if(p == null){
-            p = new Participacao(usuarioBean.getUserLogado(),this.instrumento);
-            this.participacaoDAO.salvar(p);
+        this.participacao = this.participacaoDAO.findByUserAndInstrimento(usuarioBean.getUserLogado(),this.instrumento);
+        if(!this.instrumento.getPermiteEdicao()){
+            Messages.addGlobalInfo("Este questionario não permite edição da resposta!");
+            return LISTA;
         }
 
-        itens = dao.montarFormulario(avaliacao);
-        porSessao = new LinkedHashMap<>();
-        for (var item : itens) {
-            var sessao = item.getVinculo().getInstrumentoSessao();
-            porSessao.computeIfAbsent(sessao, chave -> new ArrayList<>()).add(item);
+        if(this.instrumento.getAnonimo()){
+            Messages.addGlobalInfo("Este questionario é anonimo, após a finalização não sera possivel recuperar suas respostas nem continiar a responder mais tarde");
         }
-        sessoes = new ArrayList<>(porSessao.keySet());
+
+        if(this.participacao == null){
+            this.resposta = new RespostaInstrumento(this.instrumento);
+            this.participacao = new Participacao(usuarioBean.getUserLogado(),this.instrumento,this.resposta);
+            this.listRespostaQuestao = new HashMap<>();
+//            this.participacaoDAO.salvar(this.participacao);
+        }else{
+            this.resposta = this.participacao.getRespostaInstrumento();
+            this.listRespostaQuestao = this.respostaQuestaoDAO.listRespostaQuestao(this.resposta);
+        }
+
         return null;
     }
 
