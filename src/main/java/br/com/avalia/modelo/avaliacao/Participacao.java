@@ -3,6 +3,7 @@ package br.com.avalia.modelo.avaliacao;
 import br.com.avalia.modelo.Model;
 import br.com.feliva.auth.models.AuthUser;
 import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.ForeignKey;
@@ -24,6 +25,11 @@ public class Participacao extends Model<UUID> {
 
     @Serial
     private static final long serialVersionUID = 1L;
+
+    @Embedded
+    private DocenteAvaliado docenteAvaliado;
+
+    public DocenteAvaliado getDocenteAvaliado() { return docenteAvaliado; }
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -52,6 +58,7 @@ public class Participacao extends Model<UUID> {
     public Participacao(AuthUser authUser, InstrumentoAvaliativo instrumentoAvaliativo,RespostaInstrumento respostaInstrumento) {
         this.authUser = authUser;
         this.instrumentoAvaliativo = instrumentoAvaliativo;
+        if (respostaInstrumento != null) this.docenteAvaliado = respostaInstrumento.getDocenteAvaliado();
         if(!instrumentoAvaliativo.getAnonimo())
             this.respostaInstrumento = respostaInstrumento;
         this.registradaEm = OffsetDateTime.now();

@@ -123,9 +123,10 @@ public class InstrumentoCadastroDAO extends InjectEntityDAO<InstrumentoAvaliativ
         Map<UUID, List<OpcaoQuestao>> porQuestao = new HashMap<>();
         Map<UUID, List<OpcaoQuestao>> porConjunto = new HashMap<>();
         for (var opcao : opcoesDoInstrumento(instrumentoId)) {
-            porConjunto.computeIfAbsent(opcao.getConjuntoOpcao().getId(), key -> new ArrayList<>()).add(opcao);
             if (opcao.getQuestao() != null) {
                 porQuestao.computeIfAbsent(opcao.getQuestao().getId(), key -> new ArrayList<>()).add(opcao);
+            } else {
+                porConjunto.computeIfAbsent(opcao.getConjuntoOpcao().getId(), key -> new ArrayList<>()).add(opcao);
             }
         }
         for (var vinculo : questoes) {
@@ -140,7 +141,7 @@ public class InstrumentoCadastroDAO extends InjectEntityDAO<InstrumentoAvaliativ
 
     public List<OpcaoQuestao> opcoesDoInstrumento(UUID instrumentoId) {
         return entityManager.createQuery("""
-                select o from OpcaoQuestao o join fetch o.conjuntoOpcao left join fetch o.questao
+                select o from OpcaoQuestao o left join fetch o.conjuntoOpcao left join fetch o.questao
                 where exists (select sq from SessaoQuestao sq where
                   sq.instrumentoSessao.instrumentoAvaliativo.instrumentoAvaliativoId=:instrumento
                   and ((sq.questao.tipo='ESCALAS' and sq.questao.conjuntoOpcao=o.conjuntoOpcao)
@@ -178,8 +179,11 @@ public class InstrumentoCadastroDAO extends InjectEntityDAO<InstrumentoAvaliativ
         if (dados.getOrdem()==null || dados.getOrdem()<1) throw new IllegalArgumentException("A ordem deve ser maior que zero.");
         if (dados.getPeso()!=null && (dados.getPeso().signum()<0 || dados.getPeso().scale()>2 || dados.getPeso().precision()-dados.getPeso().scale()>4))
             throw new IllegalArgumentException("O peso deve estar entre 0 e 9999,99, com até duas casas decimais.");
-        var conjunto = conjuntoId==null ? null : entityManager.find(ConjuntoOpcao.class, conjuntoId);
-        if (conjuntoId!=null && conjunto==null) throw new IllegalArgumentException("Conjunto de opções não encontrado.");
+        ConjuntoOpcao conjunto = null;
+        if (tipoId == TipoQuestaoId.ESCALAS && conjuntoId != null) {
+            conjunto = entityManager.find(ConjuntoOpcao.class, conjuntoId);
+            if (conjunto == null) throw new IllegalArgumentException("Conjunto de opções não encontrado.");
+        }
         SessaoQuestao destino;
         if (dados.getId()==null) { destino = new SessaoQuestao(); destino.setQuestao(new Questao()); }
         else {
@@ -192,19 +196,13 @@ public class InstrumentoCadastroDAO extends InjectEntityDAO<InstrumentoAvaliativ
         questao.setTipo(dados.getQuestao().getTipo().strip()); questao.setConjuntoOpcao(conjunto);
         if (questao.getId()==null) { questao.setCriadoEm(OffsetDateTime.now()); questao.setCriadoPor(instrumento.getCriadoPor()); entityManager.persist(questao); }
         if (escolha) {
-            String nomeConjunto = "Questão " + questao.getId();
-            var proprio = entityManager.createQuery("from ConjuntoOpcao where nome=:nome", ConjuntoOpcao.class)
-                    .setParameter("nome", nomeConjunto).getResultStream().findFirst().orElse(null);
-            if (proprio==null) { proprio=new ConjuntoOpcao(); proprio.setNome(nomeConjunto); entityManager.persist(proprio); }
-            proprio.setExclusivo(tipoId==TipoQuestaoId.UNICA_ESCOLHA);
-            questao.setConjuntoOpcao(proprio);
             var anteriores = opcoes(questao.getId());
             var mantidas = new java.util.HashSet<UUID>();
             for (var alternativa : alternativas) {
                 var destinoOpcao = alternativa.getId()==null ? new OpcaoQuestao() : anteriores.stream()
                         .filter(o -> o.getId().equals(alternativa.getId())).findFirst()
                         .orElseThrow(() -> new IllegalArgumentException("Opção não pertence à questão."));
-                destinoOpcao.setQuestao(questao); destinoOpcao.setConjuntoOpcao(proprio);
+                destinoOpcao.setQuestao(questao);
                 destinoOpcao.setOrdem(alternativa.getOrdem()); destinoOpcao.setTexto(alternativa.getTexto().strip());
                 destinoOpcao.setCorreta(Boolean.TRUE.equals(alternativa.getCorreta()));
                 destinoOpcao.setValor(alternativa.getValor());

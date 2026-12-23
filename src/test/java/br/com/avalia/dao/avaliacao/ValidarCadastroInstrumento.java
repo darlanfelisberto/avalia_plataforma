@@ -123,6 +123,7 @@ public final class ValidarCadastroInstrumento {
                     check(dao.questoes(id, sessaoId).getFirst().getQuestao().getEnunciado().equals("Questão editada"), "Edição da questão");
                     check(dao.questoes(id, sessaoId).getFirst().getQuestao().getAlinhamento()==1, "Alinhamento vertical deve ser preservado");
                     editar.getQuestao().setTipo("UNICA_ESCOLHA");
+                    int conjuntosAntes = dao.conjuntos().size();
                     var a = new OpcaoQuestao(); a.setTexto("Sim"); a.setOrdem(2); a.setCorreta(true); a.setValor(new BigDecimal("2.50"));
                     var b = new OpcaoQuestao(); b.setTexto("Não"); b.setOrdem(1); b.setCorreta(false); b.setValor(new BigDecimal("-1.00"));
                     invalido(() -> dao.gravarQuestao(id, sessaoId, editar, null, java.util.List.of(a)));
@@ -132,8 +133,10 @@ public final class ValidarCadastroInstrumento {
                     var questaoLida = session.find(Questao.class, questaoId);
                     check(dao.opcoes(questaoId).equals(questaoLida.getListOpcaoQuestao()),
                             "A lista da questão deve seguir a ordem das opções do cadastro");
-                    check(questaoLida.getListOpcaoQuestao().stream().allMatch(o -> o.getQuestao() == questaoLida),
-                            "Cada opção deve referenciar a própria questão");
+                    check(questaoLida.getConjuntoOpcao() == null && dao.conjuntos().size() == conjuntosAntes
+                            && questaoLida.getListOpcaoQuestao().stream().allMatch(o ->
+                                o.getQuestao() == questaoLida && o.getConjuntoOpcao() == null),
+                            "Escolha única deve gravar alternativas diretamente na questão, sem criar conjunto");
                     check(dao.opcoesDoInstrumento(id).size()==2 && dao.opcoesDoInstrumento(outra.getId()).isEmpty(),
                             "Visualização deve carregar apenas as opções do instrumento");
                     check(dao.opcoes(questaoId).getFirst().getTexto().equals("Não"), "Ordem informada deve ser preservada");
@@ -143,7 +146,13 @@ public final class ValidarCadastroInstrumento {
                     var existentes = dao.opcoes(questaoId);
                     existentes.getFirst().setTexto("Concordo");
                     var c = new OpcaoQuestao(); c.setTexto("Indiferente"); c.setOrdem(3);
+                    editar.getQuestao().setTipo("MULTIPLA_ESCOLHA");
                     dao.gravarQuestao(id, sessaoId, editar, null, java.util.List.of(existentes.getFirst(),c)); session.clear();
+                    var opcoesPorQuestao = dao.opcoesPorQuestao(id, dao.questoesDoInstrumento(id));
+                    check(dao.conjuntos().size() == conjuntosAntes
+                            && opcoesPorQuestao.get(questaoId).equals(dao.opcoes(questaoId))
+                            && opcoesPorQuestao.get(questaoId).stream().allMatch(o -> o.getConjuntoOpcao() == null),
+                            "Múltipla escolha deve recuperar as alternativas sem conjunto");
                     check(dao.opcoes(questaoId).size()==2 && dao.opcoes(questaoId).getFirst().getTexto().equals("Concordo"), "Edição e remoção de alternativas");
                     check(dao.opcoes(questaoId).equals(session.find(Questao.class, questaoId).getListOpcaoQuestao()),
                             "A lista recarregada deve refletir a edição e a remoção de opções");

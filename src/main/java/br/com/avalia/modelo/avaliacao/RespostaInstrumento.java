@@ -4,6 +4,7 @@ import br.com.avalia.modelo.Model;
 import com.google.common.collect.ArrayListMultimap;
 import com.google.common.collect.ListMultimap;
 import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.ForeignKey;
@@ -24,6 +25,12 @@ public class RespostaInstrumento extends Model<UUID> {
 
     @Serial
     private static final long serialVersionUID = 1L;
+
+    @Embedded
+    private DocenteAvaliado docenteAvaliado;
+
+    public DocenteAvaliado getDocenteAvaliado() { return docenteAvaliado; }
+    public void setDocenteAvaliado(DocenteAvaliado docenteAvaliado) { this.docenteAvaliado = docenteAvaliado; }
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

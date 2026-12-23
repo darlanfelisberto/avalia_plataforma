@@ -39,8 +39,8 @@ public class OpcaoQuestao extends Model<UUID> {
     @Column(name = "valor", precision = 6, scale = 2)
     private BigDecimal valor;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "conjunto_opcao_id", referencedColumnName = "conjunto_opcao_id", nullable = false, foreignKey = @ForeignKey(name = "fk5ca2ep4d7cm82haxrla72rc9"))
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "conjunto_opcao_id", referencedColumnName = "conjunto_opcao_id", foreignKey = @ForeignKey(name = "fk5ca2ep4d7cm82haxrla72rc9"))
     private ConjuntoOpcao conjuntoOpcao;
 
     @ManyToOne(fetch = FetchType.LAZY)
