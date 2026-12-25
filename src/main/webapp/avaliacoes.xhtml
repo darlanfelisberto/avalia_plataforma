@@ -28,7 +28,7 @@
                     </div>
                     <h:link outcome="/responder_avaliacao" styleClass="btn btn-avalia">
                         <f:param name="id" value="#{avaliacao.instrumento().id}"/>
-                        #{empty avaliacao.participacao() or empty avaliacao.participacao().respostaInstrumento ? 'Responder' : 'Editar respostas'}<t:icone nome="arrow-right"/>
+                        #{avaliacao.docente() ? (empty avaliacao.opcoes() ? 'Ver situação' : 'Escolher turma') : (empty avaliacao.participacao() ? 'Responder' : 'Editar respostas')}<t:icone nome="arrow-right"/>
                     </h:link>
                 </article>
             </ui:repeat>

@@ -17,10 +17,22 @@ e egresso. A comunidade externa usa a permissão `EXTERNO` no provedor.
 O instrumento precisa estar em aplicação, dentro do prazo, sem consolidação
 e com questões que possam ser respondidas.
 
-A migração `scripts/sql/007-participacao-usuario.sql` limita a participação a
-uma por conta e instrumento. Em envios anônimos, o vínculo entre participação
-e resposta fica vazio. Respostas identificadas podem ser editadas durante a
-aplicação se a configuração do instrumento permitir.
+Aplique a migração `scripts/sql/014-avaliacao-docente-turma.sql` depois da 013.
+A participação geral permanece única por conta e instrumento. Para instrumentos
+que avaliam DOCENTE, cada conta pode responder uma vez por turma e professor.
+O envio anônimo guarda o par turma/professor nas duas tabelas, sem chave direta
+da participação para a resposta. Respostas identificadas permitem edição quando
+habilitada no instrumento.
+
+Para avaliar docentes, selecione DOCENTE como avaliado e autorize ALUNO em
+**Quem avalia quem**. O ciclo do instrumento é informativo. A lista inclui as
+turmas do aluno independentemente do ano, período ou situação da turma, inclusive
+as já concluídas. Matrículas marcadas como canceladas, trancadas ou excluídas
+não dão acesso. A carga atual do SIG não preenche a situação da matrícula,
+por isso uma situação nula é aceita. Sem docente vinculado, o aluno vê o
+instrumento e um aviso. Depois de todos os envios definitivos, o instrumento
+sai da lista. Participações antigas
+sem turma bloqueiam nova participação docente no mesmo instrumento.
 
 - `InstrumentoAvaliativoDAO`, em `br.com.avalia.dao.avaliacao`, estende
   `DataTableDAO<InstrumentoAvaliativo>`, que herda `InjectEntityDAO`.

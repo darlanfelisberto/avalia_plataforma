@@ -48,6 +48,7 @@ public final class ValidarCadastroInstrumento {
                     invalido(() -> dao.gravar(dados, "RASCUNHO", null, Set.of(new TipoEntidade())));
                     validarOpcoesDoConjunto(session);
                     var avaliaveis = dao.tiposAvaliados();
+                    validarDocentes(session, dao);
                     validarPermissoes(session, dao);
                     var avaliados = Set.of(avaliaveis.get(0), avaliaveis.get(1));
                     var instrumento = dao.gravar(dados, "RASCUNHO", null, avaliados);
@@ -198,6 +199,95 @@ public final class ValidarCadastroInstrumento {
                 "Cada opção deve referenciar o conjunto correto");
     }
 
+    private static void validarDocentes(Session session, InstrumentoCadastroDAO cadastro) {
+        var amostra = session.createNativeQuery("""
+                select mv.auth_user_id, t.ano, t.periodo, t.id
+                from avaliacao.mv_pessoa_tipos_entidade mv
+                join sig.aluno a using(id_pessoa)
+                join sig.matricula m on m.id_aluno=a.id
+                join sig.turma t on t.id=m.id_turma
+                join sig.docente_turma d on d.id_turma=t.id
+                where mv.codigo='ALUNO' and mv.auth_user_id is not null
+                  and t.ano <> 2019 and t.id_componente_curricular is not null
+                group by mv.auth_user_id,t.id having count(distinct d.id_servidor)>1
+                limit 1
+                """, Object[].class).getSingleResult();
+        var usuario = session.find(br.com.feliva.auth.models.AuthUser.class, amostra[0]);
+        var consulta = new AvaliacaoDAOTeste(session);
+        consulta.setCadastro(cadastro);
+        var dados = novo();
+        dados.setCicloReferencia("2019");
+        dados.setInicioAplicacao(OffsetDateTime.now().minusHours(1));
+        var docente = session.createQuery("from TipoEntidade where codigo='DOCENTE'", TipoEntidade.class).getSingleResult();
+        var id = cadastro.gravar(dados, "PUBLICADO", null, Set.of(docente)).getId();
+        var secao = new InstrumentoSessao();
+        secao.setTipo("SESSAO"); secao.setTitulo("Teste"); secao.setOrdem(1);
+        var sid = cadastro.gravarSessao(id, secao).getId();
+        var item = new SessaoQuestao();
+        item.setOrdem(1); item.setObrigatoria(false); item.setQuestao(new Questao());
+        item.getQuestao().setTipo("DESCRITIVA"); item.getQuestao().setEnunciado("Comentário");
+        cadastro.gravarQuestao(id, sid, item, null);
+        session.clear();
+        check(consulta.listDisponiveis(usuario).stream().anyMatch(a -> id.equals(a.instrumento().getId())),
+                "Ciclo 2019 deve aparecer mesmo com matrícula de outro ano");
+        var opcoes = consulta.disponivel(usuario, id).opcoes();
+        check(opcoes.stream().anyMatch(o -> o.turma().ano() != 2019), "O ciclo não filtra a turma");
+        var semDocente = session.createNativeQuery("""
+                select mv.auth_user_id from avaliacao.mv_pessoa_tipos_entidade mv
+                join sig.aluno a using(id_pessoa)
+                join sig.matricula m on m.id_aluno=a.id
+                join sig.turma t on t.id=m.id_turma
+                left join sig.docente_turma d on d.id_turma=t.id
+                where mv.codigo='ALUNO' and mv.auth_user_id is not null
+                group by mv.auth_user_id having count(d.id_servidor)=0
+                limit 1
+                """, UUID.class).uniqueResult();
+        if (semDocente != null) {
+            var aluno = session.find(br.com.feliva.auth.models.AuthUser.class, semDocente);
+            var visivel = consulta.disponivel(aluno, id);
+            check(visivel != null && visivel.docente() && visivel.opcoes().isEmpty(),
+                    "Matrícula sem professor permite visualizar, mas não responder");
+        }
+        var alvos = opcoes.stream().map(o -> o.turma().alvo()).toList();
+        check(Set.copyOf(alvos).size() == alvos.size(), "Cada par turma/docente deve ser único");
+        var dupla = alvos.stream().filter(a -> a.turma().equals(amostra[3])).limit(2).toList();
+        check(dupla.size()==2, "Turma compartilhada deve apresentar ambos os docentes");
+        class Leitor extends InstrumentoAvaliativoDAO {
+            Leitor() { entityManager = session; }
+        }
+        var leitor = new Leitor();
+        var instrumento = leitor.findInstrumentosById(id);
+        var resposta = new RespostaInstrumento(instrumento);
+        resposta.prepararRespostas(instrumento);
+        session.clear();
+        invalido(() -> consulta.enviar(usuario, instrumento, null, resposta, null));
+        var inexistente = new DocenteAvaliado(dupla.getFirst().turma(), Integer.MIN_VALUE);
+        invalido(() -> consulta.enviar(usuario, instrumento, null, resposta, inexistente));
+        for (var alvo : dupla) {
+            consulta.enviar(usuario, instrumento, null, resposta, alvo);
+            session.flush();
+            session.clear();
+            invalido(() -> consulta.enviar(usuario, instrumento, null, resposta, alvo));
+        }
+        var participacoes = session.createQuery("""
+                from Participacao p where p.instrumentoAvaliativo.id=:id
+                """, Participacao.class).setParameter("id", id).getResultList();
+        check(participacoes.size() == 2 && participacoes.stream().allMatch(p -> p.getRespostaInstrumento() == null),
+                "Anonimato por docente");
+        var registrados = participacoes.stream()
+                .map(p -> new DocenteAvaliado(p.getTurma().getId(), p.getServidor().getId())).toList();
+        check(registrados.containsAll(dupla), "Turma e docente de cada participação");
+        var respostas = session.createQuery("""
+                from RespostaInstrumento r where r.instrumentoAvaliativo.id=:id
+                """, RespostaInstrumento.class).setParameter("id", id).getResultList();
+        var salvos = respostas.stream()
+                .map(r -> new DocenteAvaliado(r.getTurma().getId(), r.getServidor().getId())).toList();
+        check(salvos.size()==2 && salvos.containsAll(dupla), "Respostas dos dois docentes");
+        check(respostas.stream().allMatch(r -> r.getTurma().getComponenteCurricular() != null
+                && r.getServidor().getPessoa() != null), "Navegação até disciplina e pessoa");
+        session.clear();
+    }
+
     private static void validarPermissoes(Session session, InstrumentoCadastroDAO cadastro) {
         var perfil = session.createQuery("""
                 select mv from MvPessoaTiposEntidade mv join fetch mv.tipoEntidade t
@@ -219,9 +309,15 @@ public final class ValidarCadastroInstrumento {
         segundo.getListEntidadeAvaliadora().add(avaliador);
         session.flush();
         check(ocorrencias.getAsLong() == 1, "Permissões completas devem liberar o instrumento uma única vez");
+        var geral = consulta.disponivel(usuario, id);
+        check(!geral.docente() && geral.opcoes().isEmpty(), "Avaliação geral deve abrir sem escolher turma");
         primeiro.getListEntidadeAvaliadora().remove(avaliador);
         session.flush();
         check(ocorrencias.getAsLong() == 0, "Revogação deve bloquear o instrumento");
+        primeiro.getListEntidadeAvaliadora().add(avaliador);
+        session.persist(new Participacao(usuario, geral.instrumento(), null));
+        session.flush();
+        check(ocorrencias.getAsLong() == 0, "Envio geral anônimo deve bloquear nova participação");
     }
 
     private static TipoEntidade alvoTemporario(Session session) {

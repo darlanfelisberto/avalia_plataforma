@@ -29,6 +29,17 @@ public class ResponderAvaliacaoBean implements Serializable {
     @Inject private RespostaQuestaoDAO respostaQuestaoDAO;
 
     private UUID id;
+    private Integer turma;
+    private Integer servidor;
+    private AvaliacaoDAO.Avaliacao selecao;
+    private AvaliacaoDAO.TurmaOpcao escolhida;
+
+    public Integer getTurma() { return turma; }
+    public void setTurma(Integer turma) { this.turma = turma; }
+    public Integer getServidor() { return servidor; }
+    public void setServidor(Integer servidor) { this.servidor = servidor; }
+    public AvaliacaoDAO.Avaliacao getSelecao() { return selecao; }
+    public AvaliacaoDAO.TurmaOpcao getEscolhida() { return escolhida; }
     private InstrumentoAvaliativo instrumento;
     private RespostaInstrumento resposta;
     private Participacao participacao;
@@ -39,10 +50,25 @@ public class ResponderAvaliacaoBean implements Serializable {
             Messages.addGlobalWarn("Esta avaliação já foi enviada ou está indisponível.");
             return LISTA;
         }
+        if (disponivel.docente()) {
+            if (turma == null && servidor == null) {
+                selecao = disponivel;
+                return null;
+            }
+            var opcao = disponivel.localizar(new DocenteAvaliado(turma, servidor));
+            if (opcao == null) {
+                Messages.addGlobalWarn("Esta turma ou docente não está disponível.");
+                return LISTA;
+            }
+            escolhida = opcao.turma();
+            participacao = opcao.participacao();
+        } else {
+            if (turma != null || servidor != null) return LISTA;
+            participacao = disponivel.participacao();
+        }
         instrumento = instrumentoAvaliativoDAO.findInstrumentosById(id);
-        participacao = disponivel.participacao();
         if (participacao == null || participacao.getRespostaInstrumento() == null) {
-            this.resposta = new RespostaInstrumento(instrumento);
+            resposta = new RespostaInstrumento(instrumento);
         } else {
             resposta = participacao.getRespostaInstrumento();
             resposta.getRespostas().putAll(respostaQuestaoDAO.listRespostaQuestao(resposta));
@@ -53,7 +79,8 @@ public class ResponderAvaliacaoBean implements Serializable {
 
     public String enviar() {
         try {
-            dao.enviar(usuarioBean.getUserLogado(), instrumento, participacao, resposta);
+            dao.enviar(usuarioBean.getUserLogado(), instrumento, participacao, resposta,
+                    escolhida == null ? null : escolhida.alvo());
             Messages.addFlashGlobalInfo("Respostas enviadas com sucesso.");
             return LISTA;
         } catch (IllegalArgumentException e) {

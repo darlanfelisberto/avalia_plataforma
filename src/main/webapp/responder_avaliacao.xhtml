@@ -5,6 +5,8 @@
     <ui:define name="metadata">
         <f:metadata>
             <f:viewParam id="id" name="id" value="#{responderAvaliacaoBean.id}" converterMessage="Identificador de avaliação inválido."/>
+            <f:viewParam name="turma" value="#{responderAvaliacaoBean.turma}" converterMessage="Turma inválida."/>
+            <f:viewParam name="servidor" value="#{responderAvaliacaoBean.servidor}" converterMessage="Docente inválido."/>
             <f:viewAction action="#{responderAvaliacaoBean.carregar}"/>
         </f:metadata>
     </ui:define>
@@ -15,8 +17,37 @@
     <ui:define name="conteudo">
         <div class="avaliacoes">
             <h:link outcome="/avaliacoes" styleClass="avaliacao-voltar"><t:icone nome="arrow-left"/> Voltar às avaliações</h:link>
+            <ui:fragment rendered="#{not empty responderAvaliacaoBean.selecao}">
+                <h1>#{responderAvaliacaoBean.selecao.instrumento().titulo}</h1>
+                <p>#{empty responderAvaliacaoBean.selecao.opcoes()
+                    ? 'Suas turmas ainda não têm docentes vinculados. Procure a coordenação do curso.'
+                    : 'Escolha a turma e o docente que você deseja avaliar.'}</p>
+                <ui:repeat id="turmas" value="#{responderAvaliacaoBean.selecao.opcoes()}" var="opcao">
+                    <article class="avaliacao-card">
+                        <ui:include src="/WEB-INF/includes/turma-avaliacao.xhtml">
+                            <ui:param name="dadosTurma" value="#{opcao.turma()}"/>
+                        </ui:include>
+                        <h:link outcome="/responder_avaliacao" styleClass="btn btn-avalia">
+                            <f:param name="id" value="#{responderAvaliacaoBean.id}"/>
+                            <f:param name="turma" value="#{opcao.turma().alvo().turma()}"/>
+                            <f:param name="servidor" value="#{opcao.turma().alvo().servidor()}"/>
+                            #{empty opcao.participacao() ? 'Responder' : 'Editar respostas'}<t:icone nome="arrow-right"/>
+                        </h:link>
+                    </article>
+                </ui:repeat>
+            </ui:fragment>
             <h:form id="respostasForm" rendered="#{not empty responderAvaliacaoBean.instrumento}">
                 <h1>#{responderAvaliacaoBean.instrumento.titulo}</h1>
+                <ui:fragment rendered="#{not empty responderAvaliacaoBean.escolhida}">
+                    <div class="avaliacao-card">
+                        <ui:include src="/WEB-INF/includes/turma-avaliacao.xhtml">
+                            <ui:param name="dadosTurma" value="#{responderAvaliacaoBean.escolhida}"/>
+                        </ui:include>
+                        <h:link outcome="/responder_avaliacao" value="Trocar turma ou docente">
+                            <f:param name="id" value="#{responderAvaliacaoBean.id}"/>
+                        </h:link>
+                    </div>
+                </ui:fragment>
                 <h:outputText value="#{responderAvaliacaoBean.instrumento.descricao}" styleClass="avaliacao-descricao"/>
                 <p class="avaliacao-privacidade">
                     #{responderAvaliacaoBean.instrumento.anonimo ? 'Respostas anônimas. O envio é definitivo.' :

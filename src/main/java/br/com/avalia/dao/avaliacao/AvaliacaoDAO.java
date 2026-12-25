@@ -1,6 +1,8 @@
 package br.com.avalia.dao.avaliacao;
 
 import br.com.avalia.dao.InjectEntityDAO;
+import br.com.avalia.modelo.academico.Servidor;
+import br.com.avalia.modelo.academico.Turma;
 import br.com.avalia.modelo.avaliacao.*;
 import br.com.feliva.auth.models.AuthUser;
 import com.google.common.collect.ListMultimap;
@@ -18,13 +20,51 @@ import java.util.stream.Collectors;
 
 @RequestScoped
 public class AvaliacaoDAO extends InjectEntityDAO<RespostaInstrumento> {
-    @Inject private InstrumentoCadastroDAO cadastro;
+    private InstrumentoCadastroDAO cadastro;
+
+    @Inject
+    void setCadastro(InstrumentoCadastroDAO cadastro) { this.cadastro = cadastro; }
 
     public AvaliacaoDAO() {
         super(RespostaInstrumento.class);
     }
 
-    public record Avaliacao(InstrumentoAvaliativo instrumento, Participacao participacao) implements Serializable {}
+    public record TurmaOpcao(DocenteAvaliado alvo, String disciplina, String codigo, int ano,
+                        int periodo, String professor) implements Serializable {}
+
+    public record Opcao(TurmaOpcao turma, Participacao participacao) implements Serializable {}
+
+    public record Avaliacao(InstrumentoAvaliativo instrumento, Participacao participacao,
+                            boolean docente, List<Opcao> opcoes) implements Serializable {
+
+        public Opcao localizar(DocenteAvaliado alvo) {
+            return opcoes.stream().filter(o -> o.turma().alvo().equals(alvo)).findFirst().orElse(null);
+        }
+    }
+
+    private List<TurmaOpcao> turmas(UUID usuario) {
+        var linhas = entityManager.unwrap(org.hibernate.Session.class).createNativeQuery("""
+                select distinct t.id, s.id, c.nome, coalesce(t.codigo_turma, cast(t.id as text)),
+                       t.ano, t.periodo, coalesce(nullif(trim(p.nome_social), ''), p.nome)
+                from avaliacao.mv_pessoa_tipos_entidade mv
+                join sig.aluno a on a.id_pessoa = mv.id_pessoa
+                join sig.matricula m on m.id_aluno = a.id
+                join sig.turma t on t.id = m.id_turma
+                join sig.componente_curricular c on c.id = t.id_componente_curricular
+                left join sig.docente_turma d on d.id_turma = t.id and d.id_servidor is not null
+                left join sig.servidor s on s.id = d.id_servidor
+                left join sig.v_pessoa p on p.id_pessoa = s.id_pessoa
+                where mv.auth_user_id = :usuario and mv.codigo = 'ALUNO'
+                  and (m.situacao is null or upper(m.situacao) not in ('CANCELADA','TRANCADA','EXCLUÍDA'))
+                order by 5 desc, 6 desc, 3, 4, 7, 1, 2
+                """, Object[].class).setParameter("usuario", usuario).getResultList();
+        return linhas.stream().map(r -> new TurmaOpcao(r[1] == null ? null : new DocenteAvaliado((Integer) r[0], (Integer) r[1]),
+                (String) r[2], (String) r[3], (Integer) r[4], (Integer) r[5], (String) r[6])).toList();
+    }
+
+    private boolean disponivel(InstrumentoAvaliativo i, Participacao p) {
+        return p == null || (i.getPermiteEdicao() && !i.getAnonimo() && p.getRespostaInstrumento() != null);
+    }
 
     public List<Avaliacao> listDisponiveis(AuthUser usuario) {
         return consultar(usuario, null);
@@ -35,16 +75,19 @@ public class AvaliacaoDAO extends InjectEntityDAO<RespostaInstrumento> {
     }
 
     private List<Avaliacao> consultar(AuthUser usuario, UUID id) {
-        return entityManager.createQuery("""
-               select i, p from InstrumentoAvaliativo i
+        var linhas = entityManager.createQuery("""
+               select i, p, exists (select 1 from InstrumentoAvaliativo x
+                   join x.listTiposEntidadeAvaliada tipo where x = i and tipo.codigo = 'DOCENTE'),
+                   p.turma.id, p.servidor.id
+               from InstrumentoAvaliativo i
                left join Participacao p on p.instrumentoAvaliativo = i and p.authUser.authUserId = :usuario
                left join fetch p.respostaInstrumento
                where (:id is null or i.instrumentoAvaliativoId = :id)
                and i.status.codigo = 'PUBLICADO'
                and i.inicioAplicacao <= :agora and :agora < i.fimAplicacao
-               and (p is null or (i.permiteEdicao = true and i.anonimo = false))
+               and i.consolidadoEm is null
                and exists (
-                   select 1
+                   select ea.tipoEntidadeId
                    from InstrumentoAvaliativo i2
                    join i2.listTiposEntidadeAvaliada tea
                    join tea.listEntidadeAvaliadora ea
@@ -55,27 +98,61 @@ public class AvaliacaoDAO extends InjectEntityDAO<RespostaInstrumento> {
                        join mv.tipoEntidade perfil
                        where mv.authUserId = :usuario
                    )
+                   group by ea.tipoEntidadeId
+                   having count(distinct tea.tipoEntidadeId) = size(i.listTiposEntidadeAvaliada)
                )
                order by i.fimAplicacao, i.titulo
                 """, Object[].class)
                 .setParameter("id", id)
                 .setParameter("usuario", usuario.getMMId())
                 .setParameter("agora", OffsetDateTime.now())
-                .getResultList().stream()
-                .map(row -> new Avaliacao((InstrumentoAvaliativo) row[0], (Participacao) row[1]))
-                .toList();
+                .getResultList();
+        var porInstrumento = linhas.stream().collect(Collectors.groupingBy(
+                r -> (InstrumentoAvaliativo) r[0], LinkedHashMap::new, Collectors.toList()));
+        var resultado = new ArrayList<Avaliacao>();
+        List<TurmaOpcao> turmas = null;
+        for (var grupo : porInstrumento.entrySet()) {
+            var i = grupo.getKey();
+            var envios = new HashMap<DocenteAvaliado, Participacao>();
+            for (var linha : grupo.getValue()) {
+                if (linha[1] instanceof Participacao p) {
+                    var chave = linha[3] == null ? null : new DocenteAvaliado((Integer) linha[3], (Integer) linha[4]);
+                    envios.put(chave, p);
+                }
+            }
+            var geral = envios.get(null);
+            if (!(boolean) grupo.getValue().getFirst()[2]) {
+                if (disponivel(i, geral)) resultado.add(new Avaliacao(i, geral, false, List.of()));
+                continue;
+            }
+            // Uma participação antiga sem turma não pode ser atribuída a um docente.
+            if (geral != null) continue;
+            if (turmas == null) turmas = turmas(usuario.getMMId());
+            // O ciclo identifica o instrumento. A matrícula determina as turmas.
+            var opcoes = turmas.stream().filter(t -> t.alvo() != null)
+                    .map(t -> new Opcao(t, envios.get(t.alvo())))
+                    .filter(o -> disponivel(i, o.participacao())).toList();
+            if (!opcoes.isEmpty() || (!turmas.isEmpty() && turmas.stream().allMatch(t -> t.alvo() == null))) {
+                resultado.add(new Avaliacao(i, null, true, opcoes));
+            }
+        }
+        return resultado;
     }
 
     @Transactional
     public void enviar(AuthUser usuario, InstrumentoAvaliativo exibido, Participacao anterior,
-                       RespostaInstrumento resposta) {
+                       RespostaInstrumento resposta, DocenteAvaliado alvo) {
         var id = exibido.getId();
         entityManager.find(InstrumentoAvaliativo.class, id, LockModeType.PESSIMISTIC_WRITE);
         var atual = disponivel(usuario, id);
         if (atual == null || !Objects.equals(atual.instrumento().getAnonimo(), exibido.getAnonimo())) {
             throw new IllegalArgumentException("Avaliação indisponível ou alterada. Consulte a lista de avaliações.");
         }
-        var participacao = atual.participacao();
+        var opcao = atual.localizar(alvo);
+        if (atual.docente() ? opcao == null : alvo != null) {
+            throw new IllegalArgumentException("Turma ou docente indisponível. Consulte as avaliações novamente.");
+        }
+        var participacao = opcao == null ? atual.participacao() : opcao.participacao();
         var envio = participacao == null ? null : participacao.getRespostaInstrumento();
         if (!Objects.equals(participacao, anterior)
                 || (participacao != null && !participacao.getRegistradaEm().isEqual(anterior.getRegistradaEm()))
@@ -87,6 +164,10 @@ public class AvaliacaoDAO extends InjectEntityDAO<RespostaInstrumento> {
         boolean novoEnvio = envio == null;
         if (novoEnvio) {
             envio = new RespostaInstrumento(atual.instrumento());
+            if (alvo != null) {
+                envio.setTurma(entityManager.getReference(Turma.class, alvo.turma()));
+                envio.setServidor(entityManager.getReference(Servidor.class, alvo.servidor()));
+            }
         } else {
             entityManager.createQuery("delete from RespostaQuestao r where r.respostaInstrumento = :envio")
                     .setParameter("envio", envio).executeUpdate();
